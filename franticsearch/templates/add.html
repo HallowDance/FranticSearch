@@ -19,15 +19,23 @@
 </form>
 {% if f.active() %}
 {% if cards %}
-<p class="muted">{{ total }} card{{ '' if total == 1 else 's' }}. {% if target %}Adding to the deck uses{% else %}Quick add uses{% endif %} your free printing if you have one, else the newest regular paper printing; expand <i>printings</i> or open a card for a specific one.</p>
+<p class="muted">{{ total }} card{{ '' if total == 1 else 's' }}. Adding uses your free printing if you have one, else the newest regular paper printing; expand <i>printings</i> or open a card for a specific one.</p>
 {{ m.view_switch() }}
 {% if view == 'images' %}
 <div class="cardgrid">{% for r in cards %}{{ m.card_tile(url_for('card', card_key=r.card_key) ~ '#add', r.name, r.image, r.owned or none) }}{% endfor %}</div>
 {% else %}
+{% set can_add = locs or my_decks %}
+{% if can_add %}<form id="addsel" method="post" action="{{ url_for('add_selected') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<input type="hidden" name="next" value="{{ request.script_root ~ request.full_path }}">
+Add ticked (or one row's <i>Add</i>) to <select name="target" aria-label="add to">
+{% if locs %}<optgroup label="Locations">{% for l in locs %}<option value="loc:{{ l.id }}" {{ 'selected' if selected == 'loc:' ~ l.id }}>{{ l.name }}</option>{% endfor %}</optgroup>{% endif %}
+{% if my_decks %}<optgroup label="Decks">{% for d in my_decks %}<option value="deck:{{ d.id }}" {{ 'selected' if selected == 'deck:' ~ d.id }}>{{ d.name }}</option>{% endfor %}</optgroup>{% endif %}
+</select> <label>board (decks) <select name="board">{% for b in BOARDS %}<option value="{{ b }}" {{ 'selected' if b == 'main' }}>{{ BOARD_NAMES[b] }}</option>{% endfor %}</select></label> <button>Add ticked</button></form>{% endif %}
 <table class="grid">
-<tr>{{ m.sort_th('Card', 'name', f.sort) }}{{ m.sort_th('Cost', 'cost', f.sort) }}<th>Type</th>{{ m.sort_th('Owned', 'owned', f.sort) }}<th>Free</th><th>Printings</th>{% if target %}<th>Add to {{ target.name }}</th>{% elif locs %}<th>Quick add</th>{% endif %}</tr>
+<tr>{% if can_add %}<th></th>{% endif %}{{ m.sort_th('Card', 'name', f.sort) }}{{ m.sort_th('Cost', 'cost', f.sort) }}<th>Type</th>{{ m.sort_th('Owned', 'owned', f.sort) }}<th>Free</th><th>Printings</th>{% if can_add %}<th>Add</th>{% endif %}</tr>
 {% for r in cards %}
-<tr><td>{{ m.card_link(url_for('card', card_key=r.card_key) ~ '#add', r.name, r.image) }}</td>
+<tr>{% if can_add %}<td><input type="checkbox" form="addsel" name="pick" value="{{ r.card_key }}" aria-label="tick {{ r.name }}"></td>{% endif %}
+<td>{{ m.card_link(url_for('card', card_key=r.card_key) ~ '#add', r.name, r.image) }}</td>
 <td class="cost">{{ r.mana_cost|mana }}</td><td>{{ r.type_line or '' }}</td>
 <td class="num">{{ r.owned or '' }}</td><td class="num">{{ r.free or '' }}</td>
 <td><details><summary>{{ r.printings|length }} printing{{ '' if r.printings|length == 1 else 's' }}</summary>
@@ -36,12 +44,7 @@
 <td>{{ p.set_name }} ({{ (p.released_at or '')[:4] }})</td><td class="muted">{{ (p.finishes|fromjson)|join('/') }}</td>
 <td class="num" title="owned / free">{% if p.owned %}{{ p.owned }} / {{ p.free }}{% endif %}</td></tr>{% endfor %}
 </table>{% if r.printings|length > 25 %}<a href="{{ url_for('card', card_key=r.card_key) }}#add">all {{ r.printings|length }} printings on the card page</a>{% endif %}</details></td>
-{% if target %}<td class="act"><form class="inline" method="post" action="{{ url_for('deck_add_card') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="deck_id" value="{{ target.id }}">
-<input type="hidden" name="card_key" value="{{ r.card_key }}"><input type="hidden" name="next" value="{{ request.script_root ~ request.full_path }}">
-<input type="number" name="qty" value="1" min="1" aria-label="quantity"> <select name="board" aria-label="board">{% for b in BOARDS %}<option value="{{ b }}" {{ 'selected' if b == 'main' }}>{{ BOARD_NAMES[b] }}</option>{% endfor %}</select> <button>Add</button></form></td>
-{% elif locs %}<td class="act"><form class="inline" method="post" action="{{ url_for('stock_quick_add') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-<input type="hidden" name="card_key" value="{{ r.card_key }}"><input type="hidden" name="next" value="{{ request.script_root ~ request.full_path }}">
-<input type="number" name="qty" value="1" min="1" aria-label="quantity"> &rarr; <select name="location_id" aria-label="location">{% for l in locs %}<option value="{{ l.id }}" {{ 'selected' if l.id == last_location }}>{{ l.name }}</option>{% endfor %}</select> <button>Add</button></form></td>{% endif %}
+{% if can_add %}<td class="act"><input type="number" form="addsel" name="qty:{{ r.card_key }}" value="1" min="1" aria-label="quantity of {{ r.name }}"> <button form="addsel" name="only" value="{{ r.card_key }}">Add</button></td>{% endif %}
 </tr>
 {% endfor %}
 </table>
@@ -54,7 +57,7 @@
 {% endfor %}
 </div>
 {% endif %}
-{% if not locs and not target %}<p class="muted">Create a <a href="{{ url_for('locations_list') }}">location</a> to enable quick add.</p>{% endif %}
+{% if not locs and not my_decks %}<p class="muted">Create a <a href="{{ url_for('locations_list') }}">location</a> or <a href="{{ url_for('decks_list') }}">deck</a> to add cards from here.</p>{% endif %}
 {% else %}<p>No cards match.</p>{% endif %}
 {% else %}
 <p class="muted">Fill in any field. Name and text match word beginnings (<i>sol ri</i>); type words must all appear (<i>legendary elf</i>). Colours: <i>including</i> = has at least these, <i>exactly</i> = these and no others, <i>at most</i> = no other colours (use colour identity for commander decks). Digital-only and art-series printings are left out; tokens show up when the type includes "token".</p>

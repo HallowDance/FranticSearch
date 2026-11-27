@@ -1,7 +1,7 @@
 import pytest
 from conftest import ALICE, BOLT, PASSWORD, SOL_C21, SOL_CMM, SOL_ORACLE, login_as
 
-from franticsearch import ledger, locations
+from franticsearch import decks, ledger, locations
 from franticsearch.app import create_app, safe_next
 from franticsearch.ledger import StockKey
 
@@ -175,14 +175,14 @@ def test_mana_symbols_are_escaped_images():
 def test_quick_add_nav_search_and_undo(client, conn):
     loc = locations.create(conn, "Binder A", "binder", owner=ALICE)
     page = client.get("/add?q=sol").data
-    assert b"Quick add" in page and b"card-symbols/1.svg" in page
-    r = client.post("/stock/quick-add", data={"card_key": SOL_ORACLE, "qty": "2", "location_id": loc,
-                                               "next": "/add?q=sol"}, follow_redirects=True)
+    assert b"Add ticked" in page and b"card-symbols/1.svg" in page
+    r = client.post("/add/selected", data={"target": f"loc:{loc}", "only": SOL_ORACLE, f"qty:{SOL_ORACLE}": "2",
+                                           "next": "/add?q=sol"}, follow_redirects=True)
     assert b"Added 2\xc3\x97 Sol Ring (CMM #410) to Binder A." in r.data   # newest paper printing
     assert b"Undo that" in r.data
     assert ledger.qty_at(conn, loc, StockKey(SOL_CMM)) == 2
-    # the location is remembered for the next quick add
-    assert f'value="{loc}" selected'.encode() in client.get("/add?q=bolt").data
+    # the location is remembered for the next add
+    assert f'value="loc:{loc}" selected'.encode() in client.get("/add?q=bolt").data
     batch = conn.execute("SELECT batch_id FROM movements").fetchone()[0]
     r = client.post("/undo", data={"batch": batch, "next": "/history"}, follow_redirects=True)
     assert b"Undone." in r.data and b"undone" in r.data
@@ -243,7 +243,7 @@ def test_view_switch_text_and_images(client, conn):
     for url in ["/collection", "/add?q=sol", f"/decks/{deck_id}"]:
         assert b'class="tile"' in client.get(url).data, url
     assert b"Instants (1)</h3>" in client.get(f"/decks/{deck_id}").data
-    assert b"/stock/quick-add" not in client.get("/add?q=sol").data
+    assert b"/add/selected" not in client.get("/add?q=sol").data
     client.get("/collection?view=text")
     assert b'class="tile"' not in client.get(f"/decks/{deck_id}").data
     client.get("/collection?view=bogus")                       # ignored
@@ -277,7 +277,7 @@ def test_card_search_filters(client, conn):
     assert sol["printings"][0]["scryfall_id"] == SOL_CMM       # owned printing listed first
     page = client.get("/add?q=sol&type=artifact").data
     assert b"1 card." in page and b"2 printings</summary>" in page and b"2 / 2" in page
-    assert b"/stock/quick-add" in page
+    assert b"/add/selected" in page
     assert b"No cards match" in client.get("/add?q=zzzz").data
 
 
@@ -296,3 +296,37 @@ def test_secret_key_first_stored_wins(tmp_path, monkeypatch):
 
     monkeypatch.setattr(db, "get_meta", stale_get_meta)
     assert create_app({"DATABASE": path, "AUTO_SYNC": False}).secret_key == first
+
+
+BOLT_ORACLE = "aaaaaaaa-0000-0000-0000-000000000004"
+DELVER_ORACLE = "aaaaaaaa-0000-0000-0000-000000000003"
+
+
+def test_add_ticked_to_location_and_deck(client, conn):
+    loc = locations.create(conn, "Binder A", "binder", owner=ALICE)
+    deck_id = decks.create(conn, "Burn", owner=ALICE)
+    page = client.get("/add?q=sol").data
+    assert b'<optgroup label="Decks"><option value="deck:' in page and b'name="pick"' in page
+    form = {"target": f"loc:{loc}", "pick": [SOL_ORACLE, BOLT_ORACLE], f"qty:{SOL_ORACLE}": "2",
+            f"qty:{BOLT_ORACLE}": "3", f"qty:{DELVER_ORACLE}": "9"}   # unticked rows are ignored
+    r = client.post("/add/selected", data=form, follow_redirects=True)
+    assert b"Added 5 copies of 2 cards to Binder A." in r.data and b"Undo that" in r.data
+    assert ledger.qty_at(conn, loc, StockKey(SOL_CMM)) == 2
+    assert len({b for (b,) in conn.execute("SELECT batch_id FROM movements")}) == 1   # one undo
+    # a deck: slots on the chosen board, no stock moves; the deck is preselected next time
+    r = client.post("/add/selected", data={**form, "target": f"deck:{deck_id}", "board": "side"},
+                    follow_redirects=True)
+    assert b"Added 5 copies of 2 cards to Burn (Sideboard)." in r.data
+    assert sorted((s["name"], s["board"], s["qty_wanted"]) for s in decks.slots(conn, deck_id)) == [
+        ("Lightning Bolt", "side", 3), ("Sol Ring", "side", 2)]
+    assert f'value="deck:{deck_id}" selected'.encode() in client.get("/add?q=sol").data
+    # ?deck= preselects; nothing ticked or a bad quantity adds nothing
+    assert f'value="deck:{deck_id}" selected'.encode() in client.get(f"/add?deck={deck_id}&q=sol").data
+    r = client.post("/add/selected", data={"target": f"loc:{loc}"}, follow_redirects=True)
+    assert b"Tick the cards to add first." in r.data
+    r = client.post("/add/selected", data={**form, f"qty:{BOLT_ORACLE}": "0"}, follow_redirects=True)
+    assert b"quantity must be positive" in r.data and ledger.qty_at(conn, loc, StockKey(SOL_CMM)) == 2
+    # deck locations aren't manual targets
+    deck_loc = decks.get(conn, deck_id)["location_id"]
+    assert client.post("/add/selected", data={**form, "target": f"loc:{deck_loc}"}).status_code == 404
+    assert client.post("/add/selected", data={**form, "target": "bogus"}).status_code == 404
