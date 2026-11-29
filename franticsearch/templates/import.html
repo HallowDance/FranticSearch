@@ -6,11 +6,11 @@
 <form method="post" action="{{ url_for('import_deck') }}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <fieldset><legend>Deck list &rarr; new deck</legend>
 <table class="kv">
-<tr><th>Deck name</th><td><input name="name" size="32" maxlength="100"> <span class="muted">blank = file name</span></td></tr>
-<tr><th>Format</th><td><select name="format">{% for fmt in FORMATS %}<option value="{{ fmt }}" {{ 'selected' if fmt == 'commander' }}>{{ fmt or '(unspecified)' }}</option>{% endfor %}</select></td></tr>
-<tr><th>Deck list</th><td><textarea name="text" rows="10" cols="50" placeholder="1 Sol Ring&#10;1 Arcane Signet (C21) 263 *F*&#10;...&#10;&#10;1 Millicent, Restless Revenant"></textarea><br>
-or a file: <input type="file" name="file" accept=".txt,text/plain"></td></tr>
-<tr><th>After a blank line</th><td><select name="after_blank">{% for b in BOARDS %}<option value="{{ b }}">{{ BOARD_NAMES[b] }}</option>{% endfor %}</select>
+<tr><th><label for="import1-name">Deck name</label></th><td><input id="import1-name" name="name" size="32" maxlength="100"> <span class="muted">blank = file name</span></td></tr>
+<tr><th><label for="import1-format">Format</label></th><td><select id="import1-format" name="format">{% for fmt in FORMATS %}<option value="{{ fmt }}" {{ 'selected' if fmt == 'commander' }}>{{ fmt or '(unspecified)' }}</option>{% endfor %}</select></td></tr>
+<tr><th><label for="import1-text">Deck list</label></th><td><textarea id="import1-text" name="text" rows="10" cols="50" placeholder="1 Sol Ring&#10;1 Arcane Signet (C21) 263 *F*&#10;...&#10;&#10;1 Millicent, Restless Revenant"></textarea><br>
+<label>or a file: <input type="file" name="file" accept=".txt,text/plain"></label></td></tr>
+<tr><th><label for="import1-after-blank">After a blank line</label></th><td><select id="import1-after-blank" name="after_blank">{% for b in BOARDS %}<option value="{{ b }}">{{ BOARD_NAMES[b] }}</option>{% endfor %}</select>
 <div class="muted">Moxfield's plain export lists the main deck, a blank line, then the commander. Its export with set codes has no blank line and lists the commander first: for commander formats, that first card becomes the commander. Section headers ("Sideboard", "Commander", ...) override both.</div></td></tr>
 <tr><th></th><td><label><input type="checkbox" name="built" value="1"> Mark as built: I own this deck, add its cards to my collection as new copies, in the deck</label>
 <div class="muted">Proxies and the maybeboard aren't added. Leave it off for a deck you want to fill from your collection (pull list), or to decide later (the deck page has the same button; lines fixed later from the queue need it too).</div></td></tr>
@@ -23,8 +23,8 @@ or a file: <input type="file" name="file" accept=".txt,text/plain"></td></tr>
 <form method="post" action="{{ url_for('import_collection') }}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <fieldset><legend>Collection CSV &rarr; a location</legend>
 <table class="kv">
-<tr><th>CSV file</th><td><input type="file" name="file" accept=".csv,text/csv" required> <span class="muted">Moxfield: Collection &rarr; Export &rarr; CSV</span></td></tr>
-<tr><th>Into</th><td><select name="location_id">
+<tr><th><label for="import2-file">CSV file</label></th><td><input type="file" id="import2-file" name="file" accept=".csv,text/csv" required> <span class="muted">Moxfield: Collection &rarr; Export &rarr; CSV</span></td></tr>
+<tr><th><label for="import2-location-id">Into</label></th><td><select id="import2-location-id" name="location_id">
 {% if not has_unsorted %}<option value="new">{{ unsorted }} (new box)</option>{% endif %}
 {% for l in locs %}<option value="{{ l.id }}" {{ 'selected' if l.name|lower == unsorted|lower }}>{{ l.name }} ({{ l.type }})</option>{% endfor %}
 </select></td></tr>

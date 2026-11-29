@@ -235,10 +235,10 @@ def test_view_switch_text_and_images(client, conn):
     client.post("/import/deck", data={"text": "2 Sol Ring (C21) 263\n1 Lightning Bolt", "name": "D", "format": ""})
     deck_id = conn.execute("SELECT id FROM decks").fetchone()[0]
     page = client.get(f"/locations/{loc}").data
-    assert b"<b>[Text]</b>" in page and b'class="tile"' not in page and b"Move ticked" in page
+    assert b"<b aria-current=\"true\">[Text]</b>" in page and b'class="tile"' not in page and b"Move ticked" in page
     page = client.get(f"/locations/{loc}?view=images").data
-    assert b"<b>[Images]</b>" in page and b'class="tile"' in page and b"Move ticked" not in page
-    assert b'<span class="qty">3</span>' in page and b"C21 #263" in page
+    assert b"<b aria-current=\"true\">[Images]</b>" in page and b'class="tile"' in page and b"Move ticked" not in page
+    assert b'<span class="qty">3<span class="vh"> copies</span></span>' in page and b"C21 #263" in page
     # remembered for the session, on every card list
     for url in ["/collection", "/add?q=sol", f"/decks/{deck_id}"]:
         assert b'class="tile"' in client.get(url).data, url
@@ -247,7 +247,7 @@ def test_view_switch_text_and_images(client, conn):
     client.get("/collection?view=text")
     assert b'class="tile"' not in client.get(f"/decks/{deck_id}").data
     client.get("/collection?view=bogus")                       # ignored
-    assert b"<b>[Text]</b>" in client.get("/collection").data
+    assert b"<b aria-current=\"true\">[Text]</b>" in client.get("/collection").data
 
 
 def test_card_search_filters(client, conn):
@@ -330,3 +330,13 @@ def test_add_ticked_to_location_and_deck(client, conn):
     deck_loc = decks.get(conn, deck_id)["location_id"]
     assert client.post("/add/selected", data={**form, "target": f"loc:{deck_loc}"}).status_code == 404
     assert client.post("/add/selected", data={**form, "target": "bogus"}).status_code == 404
+
+
+def test_accessibility_basics(app, client, conn):
+    page = client.get("/collection").data
+    assert b'<html lang="en">' in page and b'<a class="skip" href="#main">' in page
+    assert b'<main id="main"' in page and b'<nav id="nav" aria-label="Main">' in page
+    assert b'class="on" aria-current="page">Collection</a>' in page
+    login = app.test_client().get("/login").data
+    assert b'<label for="username">' in login and b'autocomplete="username"' in login
+    assert b'<label for="password">' in login and b'autocomplete="current-password"' in login

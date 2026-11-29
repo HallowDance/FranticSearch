@@ -9,16 +9,16 @@ FranticSearch: self-hosted MTG collection & deck manager where **every physical 
   - **Minor edits** (small UI/layout tweaks, wording, docs, small fixes) go straight to `main`: commit and push, no branch or PR (decided 2026-10-26). Still run `pytest` and restart the server.
   - Use **merge commits** (`gh pr merge --merge`), never squash: branches are sometimes stacked.
   - For a stacked branch, merge the lower PR first, then open the next against `main`.
-- After code changes, run `pytest` and check the change against the real DB too, e.g. read-only GETs via `app.test_client()` with `session["uid"] = 1`. Then restart the server (`systemctl --user restart franticsearch`): it caches templates.
+- After code changes, run `pytest` and check the change against the real DB too, e.g. read-only GETs via `app.test_client()` with `session["uid"] = 1` and `session["pw"] = app.password_stamp(user)` (or `login_as` from `tests/conftest.py`). Then restart the server (`systemctl --user restart franticsearch`): it caches templates.
 - UI: functional, server-rendered HTML forms, no JS (not even inline); deliberately plain 90s/00s FOSS look (grey chrome, blue links, bordered tables). Keep it usable at phone width (no horizontal page scroll). Don't spend long on polish.
   - Without JS a `<select>` does nothing until submitted: for switching a view (format, mode), prefer one link per choice with the active one in bold (as the view switch and buy list do), and put what changes near the top of the page.
-  - Phone check: headless `chromium --headless --window-size=390,1800 --screenshot=…` against a copy of the DB, with a throwaway app that sets `session["uid"]` in a `before_request` inserted before `_auth`.
+  - Phone check: headless `chromium --headless --window-size=390,1800 --screenshot=…` against a copy of the DB, with a throwaway app that sets `session["uid"]` and `session["pw"]` in a `before_request` inserted before `_auth`.
 
 ## Commands
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev,serve]"
-pytest                                   # full suite, ~20 s, no network (167 tests; gpg ones skip without gpg)
+pytest                                   # full suite, ~20 s, no network (172 tests; gpg ones skip without gpg)
 python -m franticsearch serve            # dev server http://127.0.0.1:6602 (auto-syncs Scryfall); live uses gunicorn
 python -m franticsearch serve --no-auto-sync
 python -m franticsearch migrate          # apply pending migrations (serve also does this)
@@ -63,8 +63,9 @@ Keep domain logic framework-free (unit-testable) and the Flask layer thin.
 
 ## Rules for new code (security & domain)
 
-- **Auth is one hook** (`_auth` in `app.py`'s `before_request`): login required except `PUBLIC_ENDPOINTS` (login, static, `shared_link`, `shared_wishlist_link`), plus CSRF on every POST.
+- **Auth is one hook** (`_auth` in `app.py`'s `before_request`): login required except `PUBLIC_ENDPOINTS` (login, static, `shared_link`, `shared_wishlist_link`), plus CSRF on every POST. The session also holds `pw` (`password_stamp`): a password change or admin reset logs out the user's other sessions.
   - **Every `<form method="post">` needs** `<input type="hidden" name="csrf" value="{{ csrf_token() }}">`.
+- **Security headers** on every response (`SECURITY_HEADERS`): CSP with `script-src 'none'` and `style-src 'self'` (no inline `style=` / `<style>`; use classes), images only from self + Scryfall, no framing, `nosniff`, `Referrer-Policy: same-origin` (keeps share tokens out of image requests).
 - **Every route that takes an id must check ownership** → 404, using `_my_location`, `_my_location_arg` (for form fields), `_my_deck`, `_my_import`, `_my_unresolved` or `_my_wish`. Undo checks `ledger.batch_owners`.
   - Add a case to `test_other_users_ids_are_not_found` for each new id-taking route.
 - Domain functions take `owner=` (keyword). Lists, totals, defaults and "free" counts are per user.

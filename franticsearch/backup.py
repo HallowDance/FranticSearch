@@ -82,7 +82,7 @@ def backup(db_path: str, dest_dir: str | Path | None = None, keep: int = KEEP,
     if not Path(db_path).exists():
         raise BackupError(f"no database at {db_path}")
     dest = Path(dest_dir) if dest_dir else default_dir(db_path, user_data)
-    dest.mkdir(parents=True, exist_ok=True)
+    dest.mkdir(mode=0o700, parents=True, exist_ok=True)
     prefix = USER_PREFIX if user_data else PREFIX
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     target, n = dest / f"{prefix}{stamp}.db.gz", 1
@@ -96,6 +96,7 @@ def backup(db_path: str, dest_dir: str | Path | None = None, keep: int = KEEP,
             _strip_cards(raw)
         with open(raw, "rb") as fin, gzip.open(target.with_suffix(".part"), "wb", compresslevel=6) as fout:
             shutil.copyfileobj(fin, fout, 1024 * 1024)
+    target.with_suffix(".part").chmod(0o600)   # password hashes and the session secret
     target.with_suffix(".part").rename(target)
     for old in list_backups(dest, user_data)[keep:]:
         old.unlink()

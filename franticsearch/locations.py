@@ -71,7 +71,8 @@ def can_view(loc: sqlite3.Row | None, user_id: int | None) -> bool:
         return False
     if loc["owner_id"] == user_id and user_id is not None:
         return True
-    return user_id is not None and loc["visibility"] in ("users", "link") and not loc["owner_disabled"]
+    return (user_id is not None and loc["visibility"] in ("users", "link") and not loc["owner_disabled"]
+            and not loc["archived"])
 
 
 def by_token(conn: sqlite3.Connection, token: str) -> sqlite3.Row | None:

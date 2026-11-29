@@ -70,7 +70,7 @@ def test_buy_list(client, conn, two_decks):
     hidden = client.get("/buy/export?format=text&hide_alt=1").data.decode()
     assert "Sol Ring" not in hidden and "2 Lightning Bolt" in hidden
     page = client.get("/buy?format=tcgplayer&hide_alt=1").data.decode()
-    assert "<b>[TCGplayer mass entry]</b>" in page and "2 Lightning Bolt [M10]" in page
+    assert "<b aria-current=\"true\">[TCGplayer mass entry]</b>" in page and "2 Lightning Bolt [M10]" in page
     assert "format=text&amp;hide_alt=1" in page or "hide_alt=1&amp;format=text" in page   # links keep the filter
     assert page.index("<textarea") < page.index('<table class="grid">')                  # list above the table
 
@@ -132,3 +132,10 @@ def test_history_by_card_and_system_backups(client, conn, two_decks, db_path):
     assert "No backups yet" in client.get("/system").data.decode()
     backup.backup(db_path)
     assert "franticsearch-" in client.get("/system").data.decode()
+
+
+def test_backups_are_private(conn, db_path, tmp_path):
+    from franticsearch import backup as backup_mod
+    path = backup_mod.backup(db_path, tmp_path / "bk")
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert (tmp_path / "bk").stat().st_mode & 0o777 == 0o700
