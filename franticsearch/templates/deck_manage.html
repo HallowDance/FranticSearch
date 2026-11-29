@@ -7,9 +7,9 @@
 <h2>Deck settings</h2>
 <form method="post" action="{{ url_for('deck_edit', deck_id=deck.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <table class="kv">
-<tr><th>Name</th><td><input name="name" value="{{ deck.name }}" size="30" required></td></tr>
-<tr><th>Format</th><td><select name="format">{% for fmt in FORMATS %}<option value="{{ fmt }}" {{ 'selected' if fmt == deck.format }}>{{ fmt or '(none)' }}</option>{% endfor %}</select></td></tr>
-<tr><th>Notes</th><td><input name="notes" value="{{ deck.notes }}" size="50"></td></tr>
+<tr><th><label for="deck-manage1-name">Name</label></th><td><input id="deck-manage1-name" name="name" value="{{ deck.name }}" size="30" required></td></tr>
+<tr><th><label for="deck-manage1-format">Format</label></th><td><select id="deck-manage1-format" name="format">{% for fmt in FORMATS %}<option value="{{ fmt }}" {{ 'selected' if fmt == deck.format }}>{{ fmt or '(none)' }}</option>{% endfor %}</select></td></tr>
+<tr><th><label for="deck-manage1-notes">Notes</label></th><td><input id="deck-manage1-notes" name="notes" value="{{ deck.notes }}" size="50"></td></tr>
 <tr><th></th><td><button>Save</button></td></tr>
 </table>
 </form>

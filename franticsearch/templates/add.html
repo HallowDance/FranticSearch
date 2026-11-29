@@ -7,7 +7,7 @@
 <label>Name <input name="q" value="{{ f.q }}" size="20" autofocus></label>
 <label>Type <input name="type" value="{{ f.type }}" size="16" placeholder="legendary elf"></label>
 <label>Text <input name="text" value="{{ f.text }}" size="20" placeholder="draw a card"></label><br>
-<span class="nowrap">{% for c, cname in COLORS.items() if c != 'M' %}<label title="{{ cname }}"><input type="checkbox" name="c" value="{{ c }}" {{ 'checked' if c in f.colors }}>{{ ('{' ~ c ~ '}')|mana }}</label>{% endfor %}</span>
+<span class="nowrap">{% for c, cname in COLORS.items() if c != 'M' %}<label title="{{ cname }}"><input type="checkbox" name="c" value="{{ c }}" {{ 'checked' if c in f.colors }}><span aria-hidden="true">{{ ('{' ~ c ~ '}')|mana }}</span><span class="vh">{{ cname }}</span></label>{% endfor %}</span>
 <select name="color_mode" aria-label="colour match">{% for k, v in COLOR_MODES.items() %}<option value="{{ k }}" {{ 'selected' if f.color_mode == k }}>{{ v }}</option>{% endfor %}</select>
 <select name="color_field" aria-label="colour or identity">{% for k, v in COLOR_FIELDS.items() %}<option value="{{ k }}" {{ 'selected' if f.color_field == k }}>{{ v }}</option>{% endfor %}</select>
 <label>MV <select name="mv_op" aria-label="mana value comparison">{% for k, v in MV_OPS.items() %}<option value="{{ k }}" {{ 'selected' if f.mv_op == k }}>{{ v }}</option>{% endfor %}</select><input type="number" name="mv" value="{{ f.mv }}" min="0" max="20" aria-label="mana value"></label>
@@ -50,7 +50,7 @@
 {% if pages > 1 %}
 <div class="pager">Page:
 {% for p in range(1, pages + 1) %}{% set pargs = request.args.to_dict(flat=false) %}{% set _ = pargs.update(page=p) %}
-{% if p == f.page %}<b>[{{ p }}]</b>{% elif p <= 3 or p > pages - 2 or (p - f.page)|abs <= 2 %}<a href="{{ url_for('add', **pargs) }}">{{ p }}</a>{% elif p == 4 or p == pages - 2 %}&hellip;{% endif %}
+{% if p == f.page %}<b aria-current="page">[{{ p }}]</b>{% elif p <= 3 or p > pages - 2 or (p - f.page)|abs <= 2 %}<a href="{{ url_for('add', **pargs) }}">{{ p }}</a>{% elif p == 4 or p == pages - 2 %}&hellip;{% endif %}
 {% endfor %}
 </div>
 {% endif %}

@@ -351,9 +351,9 @@ def test_edit_mode_buttons_only_when_editing(client, conn, setup):
     d = setup["deck"]
     decks.add_slot(conn, d, StockKey(BOLT), "main", 1)
     page = client.get(f"/decks/{d}").data.decode()
-    assert "<b>[View]</b>" in page and f"/decks/{d}?edit=1" in page and "/slot/step" not in page
+    assert "<b aria-current=\"true\">[View]</b>" in page and f"/decks/{d}?edit=1" in page and "/slot/step" not in page
     page = client.get(f"/decks/{d}?edit=1&view=images").data.decode()
-    assert "<b>[Edit]</b>" in page and page.count("/slot/step") == 1 and 'class="tilebox"' in page
+    assert "<b aria-current=\"true\">[Edit]</b>" in page and page.count("/slot/step") == 1 and 'class="tilebox"' in page
     page = client.get(f"/decks/{d}?edit=1&view=text&type=Instant").data.decode()
     assert page.count("/slot/remove") == 1 and '<input type="hidden" name="edit" value="1">' in page
 

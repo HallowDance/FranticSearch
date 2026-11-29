@@ -15,7 +15,7 @@
 {% macro sort_th(label, key, current) -%}
 {% set desc = current == key %}
 {% set args = request.args.to_dict() %}{% set _ = args.update(sort=('-' ~ key if desc else key), page=1) %}{% set _ = args.pop('all', None) %}{% set _ = args.update(request.view_args) %}
-<th><a class="sort" href="{{ url_for(request.endpoint, **args) }}">{{ label }}</a>{% if current == key %} &#9650;{% elif current == '-' ~ key %} &#9660;{% endif %}</th>
+<th scope="col"{% if current == key %} aria-sort="ascending"{% elif current == '-' ~ key %} aria-sort="descending"{% endif %}><a class="sort" href="{{ url_for(request.endpoint, **args) }}">{{ label }}</a>{% if current == key %} <span aria-hidden="true">&#9650;</span>{% elif current == '-' ~ key %} <span aria-hidden="true">&#9660;</span>{% endif %}</th>
 {%- endmacro %}
 
 {# Text | Images switch for card lists (the choice is kept in the session).
@@ -24,13 +24,15 @@
 {% if not bare %}<p class="viewswitch">{% endif %}View:
 {% for v, label in [('text', 'Text'), ('images', 'Images')] %}
 {% set args = request.args.to_dict() %}{% set _ = args.update(view=v) %}{% set _ = args.update(request.view_args) %}
-{% if view == v %}<b>[{{ label }}]</b>{% else %}<a href="{{ url_for(request.endpoint, **args) }}">{{ label }}</a>{% endif %}
+{% if view == v %}<b aria-current="true">[{{ label }}]</b>{% else %}<a href="{{ url_for(request.endpoint, **args) }}">{{ label }}</a>{% endif %}
 {% endfor %}{% if not bare %}</p>{% endif %}
 {%- endmacro %}
 
-{# One card in the image view: picture (lazy), copy count badge, caption. #}
+{# One card in the image view: picture (lazy), copy count badge, caption.
+   The name is read once: the picture's alt is empty when the caption already is the name. #}
 {% macro card_tile(href, name, image, qty=none, caption='') -%}
-<a class="tile" {% if href %}href="{{ href }}"{% endif %} title="{{ name }}">{% if image %}<img src="{{ image }}" alt="{{ name }}" loading="lazy">{% else %}<span class="noimg">{{ name }}</span>{% endif %}{% if qty %}<span class="qty">{{ qty }}</span>{% endif %}<span class="cap">{{ caption or name }}</span></a>
+{% set named = caption and caption != name %}
+<a class="tile" {% if href %}href="{{ href }}"{% endif %} title="{{ name }}">{% if image %}<img src="{{ image }}" alt="{{ name if named else '' }}" loading="lazy">{% elif named %}<span class="noimg">{{ name }}</span>{% else %}<span class="noimg" aria-hidden="true">{{ name }}</span>{% endif %}{% if qty %}<span class="qty">{{ qty }}<span class="vh"> copies</span></span>{% endif %}<span class="cap">{{ caption or name }}</span></a>
 {%- endmacro %}
 
 {# Who can see a location (or a deck, via its location); owner only. #}
@@ -38,7 +40,7 @@
 {% macro sharing(loc, action=none, link=none) -%}
 <h2>Sharing</h2>
 <form method="post" action="{{ action or url_for('location_visibility', location_id=loc.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-<select name="visibility" aria-label="visibility">{% for v in VISIBILITIES %}<option value="{{ v }}" {{ 'selected' if v == loc.visibility }}>{{ VISIBILITY_NAMES[v] }}</option>{% endfor %}</select>
+<label for="visibility">Who can see it</label> <select name="visibility" id="visibility">{% for v in VISIBILITIES %}<option value="{{ v }}" {{ 'selected' if v == loc.visibility }}>{{ VISIBILITY_NAMES[v] }}</option>{% endfor %}</select>
 <button>Save</button>
 {% if loc.visibility == 'link' %}<label><input type="checkbox" name="new_link" value="1"> new link (the old one stops working)</label>{% endif %}
 </form>
@@ -121,5 +123,5 @@
 {%- endmacro %}
 
 {% macro movement_head(undo_col=false) -%}
-<tr>{% if undo_col %}<th></th>{% endif %}<th>When (UTC)</th><th>Reason</th><th>Qty</th><th>Card</th><th>From</th><th>To</th><th>Note</th></tr>
+<tr>{% if undo_col %}<th><span class="vh">Undo</span></th>{% endif %}<th>When (UTC)</th><th>Reason</th><th>Qty</th><th>Card</th><th>From</th><th>To</th><th>Note</th></tr>
 {%- endmacro %}

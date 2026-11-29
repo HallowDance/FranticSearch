@@ -19,21 +19,21 @@ Add cards from a card's page or paste a list below; <i>got it</i> adds the copie
 {% else %}
 <table class="grid">
 {% set notes = lines|selectattr('note')|list %}
-<tr><th>Qty</th><th>Card</th><th>Printing</th>{% if not readonly %}<th title="matching copies you already have, decks included">Have</th>{% endif %}{% if notes %}<th>Note</th>{% endif %}{% if not readonly %}<th></th>{% endif %}</tr>
+<tr><th>Qty</th><th>Card</th><th>Printing</th>{% if not readonly %}<th title="matching copies you already have, decks included">Have</th>{% endif %}{% if notes %}<th>Note</th>{% endif %}{% if not readonly %}<th><span class="vh">Got it</span></th>{% endif %}</tr>
 {% for l in lines %}
 <tr><td class="num">{{ l.qty }}</td>
 <td>{{ m.card_link((url_for('card', card_key=l.card_key, printing=l.printing_id) if not anonymous else none), l.name, l.image) }}</td>
 <td>{{ printing(l) }}</td>
 {% if not readonly %}<td class="num">{{ l.owned or '' }}</td>{% endif %}
 {% if notes %}<td>{{ l.note }}</td>{% endif %}
-{% if not readonly %}<td><a href="{{ url_for('wishlist_line', wish_id=l.id) }}" title="got it, edit or remove">Got it</a></td>{% endif %}</tr>
+{% if not readonly %}<td><a href="{{ url_for('wishlist_line', wish_id=l.id) }}" title="got it, edit or remove">Got it<span class="vh">: {{ l.name }}</span></a></td>{% endif %}</tr>
 {% endfor %}
 </table>
 {% endif %}
 {% if not readonly %}
 <h2>Export</h2>
 <p>Copy as:
-{% for k, v in EXPORT_FORMATS.items() %}{% if k == fmt %}<b>[{{ v }}]</b>{% else %}<a href="{{ url_for('wishlist_view', format=k) }}">{{ v }}</a>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}
+{% for k, v in EXPORT_FORMATS.items() %}{% if k == fmt %}<b aria-current="true">[{{ v }}]</b>{% else %}<a href="{{ url_for('wishlist_view', format=k) }}">{{ v }}</a>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}
 &middot; <a href="{{ url_for('wishlist_export', format=fmt, download=1) }}">download</a></p>
 <textarea rows="6" cols="60" readonly aria-label="wishlist as {{ EXPORT_FORMATS[fmt] }}">{{ text }}</textarea>
 {% endif %}
@@ -41,8 +41,8 @@ Add cards from a card's page or paste a list below; <i>got it</i> adds the copie
 {% if not readonly %}
 <h2 id="paste">Add cards from a list</h2>
 <form method="post" action="{{ url_for('wishlist_paste') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-<textarea name="text" rows="5" cols="50" placeholder="2 Sol Ring&#10;1 Arcane Signet (VOC) 159 *F*"></textarea><br>
-<span class="muted">Without a set: any printing. With a set (and number): that printing; *F* / *E* = foil / etched.</span><br>
+<textarea name="text" rows="5" cols="50" placeholder="2 Sol Ring&#10;1 Arcane Signet (VOC) 159 *F*" aria-label="Card list, one card per line" aria-describedby="paste-help"></textarea><br>
+<span class="muted" id="paste-help">Without a set: any printing. With a set (and number): that printing; *F* / *E* = foil / etched.</span><br>
 <button>Add to wishlist</button>
 </form>
 {{ m.sharing(share, url_for('wishlist_visibility'), url_for('shared_wishlist_link', token=share.share_token, _external=True) if share.share_token else none) }}

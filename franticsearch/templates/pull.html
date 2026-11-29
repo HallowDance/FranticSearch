@@ -7,9 +7,9 @@
 <p class="muted">Take these cards out of their locations and put them in the deck, then confirm. Copies are planned for one deck only; a free copy is a copy outside any deck.</p>
 <form method="post" action="{{ action }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <table class="grid">
-<tr><th></th><th>Qty</th><th>Card</th><th>Printing</th><th>From</th>{% if not deck %}<th>Into deck</th>{% endif %}</tr>
+<tr><th><span class="vh">Tick</span></th><th>Qty</th><th>Card</th><th>Printing</th><th>From</th>{% if not deck %}<th>Into deck</th>{% endif %}</tr>
 {% for l in lines|sort(attribute='from_name') %}
-<tr><td><input type="checkbox" name="line" value="{{ l.id }}" {{ 'checked' if request.args.get('all') }} aria-label="pull this"></td>
+<tr><td><input type="checkbox" name="line" value="{{ l.id }}" {{ 'checked' if request.args.get('all') }} aria-label="pull {{ l.qty }} {{ l.name }} from {{ l.from_name }}"></td>
 <td class="num">{{ l.qty }}</td>
 <td>{{ m.card_link(url_for('card', card_key=l.card_key, printing=l.key.printing_id), l.name, l.image) }}</td>
 <td>{{ l.set_code|upper }} #{{ l.collector_number }} {{ m.key_tags({'finish': l.key.finish, 'condition': l.key.condition, 'lang': l.key.lang}) }}</td>
@@ -38,7 +38,7 @@
 <input type="hidden" name="slot" value="{{ s.sid }}"><input type="hidden" name="printing_id" value="{{ a.printing_id }}"><input type="hidden" name="finish" value="{{ a.finish }}">
 <input type="hidden" name="qty" value="{{ [sf.qty, a.qty]|min }}"><input type="hidden" name="next" value="{{ request.script_root ~ request.full_path }}">
 {{ a.qty }}&times; {{ a.set_code|upper }} #{{ a.collector_number }}{% if a.finish != 'nonfoil' %} <span class="tag">{{ a.finish }}</span>{% endif %} <span class="muted">({{ a.where|join(', ') }})</span>
-<button title="Switch {{ [sf.qty, a.qty]|min }} of this slot to that printing">use this printing</button></form>{% if not loop.last %}<br>{% endif %}
+<button title="Switch {{ [sf.qty, a.qty]|min }} of this slot to that printing">use this printing<span class="vh"> ({{ s.name }}, {{ a.set_code|upper }} #{{ a.collector_number }})</span></button></form>{% if not loop.last %}<br>{% endif %}
 {% endfor %}</td></tr>
 {% endfor %}
 </table>
