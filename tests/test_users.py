@@ -349,3 +349,37 @@ def test_anonymous_share_link_hides_hover_images(client, app, conn, alices):
     assert '<span class="cardlink">Sol Ring<img class="peek"' in page
     css = app.test_client().get("/static/style.css").data.decode()
     assert ".cardlink .peek { display: none; }" in css and "a.cardlink" not in css
+
+
+def test_password_change_ends_other_sessions(app, client, bob, bob_client, conn):
+    other = login_as(app.test_client(), ALICE)          # alice on a second device
+    assert other.get("/").status_code == 200
+    client.post("/account", data={"current": PASSWORD, "new": "newpassword", "repeat": "newpassword"})
+    assert client.get("/").status_code == 200           # the session that changed it stays
+    assert other.get("/").status_code == 302            # the other one is logged out
+    assert bob_client.get("/").status_code == 200
+    client.post(f"/admin/users/{bob}/password", data={"password": "bobs new password"})
+    assert bob_client.get("/").status_code == 302       # an admin reset logs the user out too
+    client.post(f"/admin/users/{ALICE}/password", data={"password": "alices new password"})
+    assert client.get("/").status_code == 200           # resetting your own keeps this session
+
+
+def test_others_archived_locations_are_not_found(client, bob, bob_client, conn):
+    binder = locations.create(conn, "Bob's binder", "binder", owner=bob)
+    locations.set_visibility(conn, binder, "users")
+    assert client.get(f"/locations/{binder}").status_code == 200
+    locations.set_archived(conn, binder, True)
+    assert client.get(f"/locations/{binder}").status_code == 404
+    assert bob_client.get(f"/locations/{binder}").status_code == 200
+
+
+def test_security_headers(app, client):
+    for c, path in ((client, "/"), (app.test_client(), "/login")):
+        h = c.get(path).headers
+        assert "script-src 'none'" in h["Content-Security-Policy"]
+        assert "frame-ancestors 'none'" in h["Content-Security-Policy"]
+        assert h["X-Content-Type-Options"] == "nosniff"
+        assert h["X-Frame-Options"] == "DENY"
+        assert h["Referrer-Policy"] == "same-origin"
+    page = client.post("/admin/users", data={"username": "carol", "password": ""})
+    assert page.headers["Cache-Control"] == "no-store"   # a generated password is on it

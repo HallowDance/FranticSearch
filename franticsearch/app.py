@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -28,6 +29,20 @@ log = logging.getLogger(__name__)
 
 # Reachable without logging in (share links are read-only and unguessable).
 PUBLIC_ENDPOINTS = {"login", "static", "shared_link", "shared_wishlist_link"}
+
+# Response headers on every page. No JavaScript anywhere, so scripts are off entirely;
+# images come from Scryfall. Same-origin referrers keep share-link tokens (/s/<token>,
+# /w/<token>) out of the requests for those images.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'none'; script-src 'none'; style-src 'self'; "
+        "img-src 'self' https://cards.scryfall.io https://svgs.scryfall.io; "
+        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+}
 
 # How card lists are shown: a text table (with actions) or a grid of card images.
 VIEWS = ("text", "images")
@@ -78,7 +93,8 @@ def create_app(config: dict | None = None) -> Flask:
     def _auth():
         """The single auth hook: who is logged in, login required, CSRF on every POST."""
         g.user = users.get(g.db, session.get("uid"))
-        if g.user is not None and g.user["disabled"]:   # disabled since logging in
+        if g.user is not None and (g.user["disabled"]   # disabled since logging in
+                                   or session.get("pw") != password_stamp(g.user)):  # password changed
             session.clear()
             g.user = None
         if request.method == "POST" and app.config["CSRF"]:
@@ -93,6 +109,12 @@ def create_app(config: dict | None = None) -> Flask:
         if "csrf" not in session:
             session["csrf"] = secrets.token_urlsafe(24)
         return session["csrf"]
+
+    @app.after_request
+    def _security_headers(resp):
+        for name, value in SECURITY_HEADERS.items():
+            resp.headers.setdefault(name, value)
+        return resp
 
     @app.teardown_request
     def _close_db(_exc: BaseException | None) -> None:
@@ -170,6 +192,12 @@ def mana_symbols(text: str | None) -> Markup:
         pos = m.end()
     out.append(escape(text[pos:]))
     return Markup("").join(out)
+
+
+def password_stamp(user: sqlite3.Row) -> str:
+    """Kept in the session at login: a password change (own or by an admin) logs out
+    every other session of that user, since the cookie no longer matches."""
+    return hashlib.sha256(user["password_hash"].encode()).hexdigest()[:16]
 
 
 def _done(message: str, batch: str | None) -> None:
@@ -781,7 +809,7 @@ def _register_routes(app: Flask) -> None:
             flash("Line fixed.", "ok")
         except LedgerError as e:
             flash(str(e), "error")
-            return redirect(request.referrer or url_for("import_fix", uid=uid))
+            return redirect(url_for("import_fix", uid=uid))
         return redirect(url_for("import_view", import_id=u["import_id"]))
 
     @app.post("/import/line/<int:uid>/dismiss")
@@ -1310,6 +1338,7 @@ def _register_routes(app: Flask) -> None:
             if user:
                 session.clear()  # new session id contents: no fixation, fresh CSRF token
                 session["uid"] = user["id"]
+                session["pw"] = password_stamp(user)
                 log.info("login: %s from %s", user["username"], request.remote_addr)
                 return redirect(nxt)
             log.warning("failed login for %r from %s", request.form.get("username", "")[:40],
@@ -1333,6 +1362,7 @@ def _register_routes(app: Flask) -> None:
                 if f.get("new", "") != f.get("repeat", ""):
                     raise LedgerError("the new passwords don't match")
                 users.set_password(g.db, _uid(), f.get("new", ""))
+                session["pw"] = password_stamp(users.get(g.db, _uid()))   # stay logged in here only
                 flash("Password changed.", "ok")
             except LedgerError as e:
                 flash(str(e), "error")
@@ -1342,7 +1372,11 @@ def _register_routes(app: Flask) -> None:
     def _users_page(generated: tuple[str, str] | None = None):
         """The Users page. ``generated`` = (username, password) to show once: it's
         rendered straight into this response, never kept in the (cookie) session."""
-        return render_template("admin_users.html", users=users.list_all(g.db), generated=generated)
+        resp = app.make_response(
+            render_template("admin_users.html", users=users.list_all(g.db), generated=generated))
+        if generated:
+            resp.headers["Cache-Control"] = "no-store"   # the password must not land in a cache
+        return resp
 
     @app.route("/admin/users", methods=["GET", "POST"])
     def admin_users():
@@ -1380,6 +1414,8 @@ def _register_routes(app: Flask) -> None:
         except LedgerError as e:
             flash(str(e), "error")
             return redirect(url_for("admin_users"))
+        if user_id == _uid():   # own password: other sessions end, this one stays
+            session["pw"] = password_stamp(users.get(g.db, user_id))
         log.info("admin %s set the password of %s", g.user["username"], user["username"])
         if not request.form.get("password"):
             return _users_page((user["username"], password))

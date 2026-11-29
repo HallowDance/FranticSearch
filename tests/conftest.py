@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from franticsearch import db, scryfall, users
-from franticsearch.app import create_app
+from franticsearch.app import create_app, password_stamp
 
 FIXTURE = Path(__file__).parent / "fixtures_default_cards.json"
 
@@ -38,9 +38,13 @@ def app(conn, db_path):
 
 
 def login_as(client, user_id):
+    c = db.connect(client.application.config["DATABASE"])
+    user = users.get(c, user_id)
+    c.close()
     with client.session_transaction() as sess:
         sess.clear()
         sess["uid"] = user_id
+        sess["pw"] = password_stamp(user)
     return client
 
 

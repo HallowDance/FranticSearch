@@ -132,3 +132,10 @@ def test_history_by_card_and_system_backups(client, conn, two_decks, db_path):
     assert "No backups yet" in client.get("/system").data.decode()
     backup.backup(db_path)
     assert "franticsearch-" in client.get("/system").data.decode()
+
+
+def test_backups_are_private(conn, db_path, tmp_path):
+    from franticsearch import backup as backup_mod
+    path = backup_mod.backup(db_path, tmp_path / "bk")
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert (tmp_path / "bk").stat().st_mode & 0o777 == 0o700

@@ -119,3 +119,4 @@ form.filters input[type=checkbox] { margin: 0 1px 0 4px; }
   .deckside textarea { width: 100%; }
 }
 div.actions { margin: 0 0 6px; line-height: 2; }
+.spaced { margin-top: 6px; }

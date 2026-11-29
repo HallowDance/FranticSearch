@@ -9,6 +9,10 @@ COPY pyproject.toml ./
 COPY franticsearch ./franticsearch
 RUN pip install --no-cache-dir ".[serve]"
 
+# Not root: the app only needs to write /data (mount a directory owned by uid 1000).
+RUN useradd --uid 1000 --no-create-home --home-dir /data fs && mkdir -p /data && chown fs /data
+USER fs
+
 VOLUME /data
 EXPOSE 6602
 
