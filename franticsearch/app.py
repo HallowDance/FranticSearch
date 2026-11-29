@@ -413,7 +413,8 @@ def _register_routes(app: Flask) -> None:
 
     @app.get("/add")
     def add():
-        """Card search (phase 3), with quick add; ?go=1 is the nav box's jump-to-card."""
+        """Card search (phase 3), with add (ticked or per row) to a location or deck; ?deck=<id>
+        preselects that deck; ?go=1 is the nav box's jump-to-card."""
         q = request.args.get("q", "").strip()
         if request.args.get("go"):  # nav search: straight to the card if it's unambiguous
             results = queries.search_cards(g.db, q) if q else []
@@ -426,29 +427,70 @@ def _register_routes(app: Flask) -> None:
         f = queries.CardSearch.from_args(request.args)
         cards, total = queries.search(g.db, f, _uid())
         target = _my_deck(_int_arg("deck")) if request.args.get("deck") else None
+        selected = (f"deck:{target['id']}" if target
+                    else session.get("add_target") or f"loc:{session.get('last_location')}")
         return render_template("add.html", f=f, cards=cards, total=total, target=target,
-                               page_size=queries.SEARCH_PAGE, locs=_manual_locations(g.db))
+                               page_size=queries.SEARCH_PAGE, locs=_manual_locations(g.db),
+                               my_decks=decks.list_all(g.db, _uid()), selected=selected)
 
-    @app.post("/stock/quick-add")
-    def stock_quick_add():
-        """Add copies of a card in its default printing (free owned, else newest paper)."""
+    @app.post("/add/selected")
+    def add_selected():
+        """Add ticked search results (or one row's ``only`` button) in their default printing
+        (free owned, else newest paper) to ``target``: ``loc:<id>`` acquires copies (one batch),
+        ``deck:<id>`` adds slots on ``board``. Quantities come from ``qty:<card_key>``."""
         conn = g.db
+        f = request.form
+        back = _back(url_for("add"))
+        kind, _, tid = f.get("target", "").partition(":")
         try:
-            printings = queries.card_printings(conn, request.form.get("card_key", ""))
-            if not printings:
-                raise LedgerError("unknown card")
-            loc = _my_location_arg("location_id")
-            qty = _form_qty()
-            key = importer.default_key(conn, printings, owner=_uid())
-            batch = ledger.acquire(conn, loc, key, qty)
-            _remember_location(loc)
-            p = next(p for p in printings if p["scryfall_id"] == key.printing_id)
-            _done(f"Added {qty}× {p['name']} ({p['set_code'].upper()} #{p['collector_number']}"
-                  f"{', ' + key.finish if key.finish != 'nonfoil' else ''}) to "
-                  f"{locations.get(conn, loc)['name']}.", batch)
+            tid = int(tid)
+        except ValueError:
+            abort(404)
+        if kind == "loc":
+            loc = _my_location(tid)
+            if loc["type"] == "deck":
+                abort(404)
+            where = loc["name"]
+        elif kind == "deck":
+            deck = _my_deck(tid)
+            board = f.get("board", "main")
+            where = f"{deck['name']} ({decks.BOARD_NAMES.get(board, board)})"
+        else:
+            abort(404)
+        picked = [f["only"]] if f.get("only") else list(dict.fromkeys(f.getlist("pick")))
+        try:
+            if not picked:
+                raise LedgerError("Tick the cards to add first.")
+            items = []
+            for card_key in picked:
+                printings = queries.card_printings(conn, card_key)
+                if not printings:
+                    raise LedgerError("unknown card")
+                qty = _form_qty(f"qty:{card_key}")
+                if qty <= 0:
+                    raise LedgerError("quantity must be positive")
+                key = importer.default_key(conn, printings, owner=_uid())
+                items.append((next(p for p in printings if p["scryfall_id"] == key.printing_id), key, qty))
+            batch = None
+            if kind == "loc":
+                batch = ledger.acquire_many(conn, tid, [(k, q) for _, k, q in items], reason="acquire")
+                _remember_location(tid)
+            else:
+                with db.transaction(conn):
+                    for _, key, qty in items:
+                        decks.add_slot(conn, tid, key, board, qty)
+                session["last_deck"] = tid
+            session["add_target"] = f"{kind}:{tid}"
+            if len(items) == 1:
+                p, key, qty = items[0]
+                what = (f"{qty}× {p['name']} ({p['set_code'].upper()} #{p['collector_number']}"
+                        f"{', ' + key.finish if key.finish != 'nonfoil' else ''})")
+            else:
+                what = f"{sum(q for _, _, q in items)} copies of {len(items)} cards"
+            _done(f"Added {what} to {where}.", batch)
         except LedgerError as e:
             flash(str(e), "error")
-        return redirect(_back(url_for("add")))
+        return redirect(back)
 
     @app.post("/undo")
     def undo():
