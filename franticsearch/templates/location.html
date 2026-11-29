@@ -17,7 +17,7 @@
 {% if manual %}<p class="muted">Switch to the text view to move, recount or remove cards.</p>{% endif %}
 {% else %}
 <table class="grid">
-<tr>{% if manual %}<th></th>{% endif %}{{ m.sort_th('Card', 'name', sort) }}{{ m.sort_th('Cost', 'cost', sort) }}{{ m.sort_th('Printing', 'set', sort) }}{{ m.sort_th('Qty', 'qty', sort) }}{% if manual %}<th>Actions</th>{% endif %}</tr>
+<tr>{% if manual %}<th><span class="vh">Tick</span></th>{% endif %}{{ m.sort_th('Card', 'name', sort) }}{{ m.sort_th('Cost', 'cost', sort) }}{{ m.sort_th('Printing', 'set', sort) }}{{ m.sort_th('Qty', 'qty', sort) }}{% if manual %}<th>Actions</th>{% endif %}</tr>
 {% for s in stock %}
 <tr>
 {% if manual %}<td><input type="checkbox" form="bulk" name="row" value="{{ s.printing_id }}|{{ s.finish }}|{{ s.condition }}|{{ s.lang }}" {{ 'checked' if tick_all }} aria-label="tick {{ s.name }}"></td>{% endif %}
@@ -44,19 +44,19 @@
 {% if manual and not loc.archived %}
 <h2 id="paste">Add cards from a list</h2>
 <form method="post" action="{{ url_for('location_paste', location_id=loc.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-{% if paste %}<div class="flash error">{% for p in paste.problems %}{{ p }}<br>{% endfor %}</div>{% endif %}
-<textarea name="text" rows="6" cols="50" placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;2 Arcane Signet (VOC) 159 *F*">{{ paste.text if paste }}</textarea><br>
+{% if paste %}<div class="flash error" id="paste-problems" role="alert">{% for p in paste.problems %}{{ p }}<br>{% endfor %}</div>{% endif %}
+<textarea name="text" rows="6" cols="50" aria-label="Card list, one card per line" aria-describedby="paste-help{{ ' paste-problems' if paste }}"{{ ' aria-invalid="true"'|safe if paste }} placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;2 Arcane Signet (VOC) 159 *F*">{{ paste.text if paste }}</textarea><br>
 <button>Add to {{ loc.name }}</button>
-<span class="muted">one card per line, Moxfield style; lines without a set get your free owned printing, else the newest regular paper printing</span>
+<span class="muted" id="paste-help">one card per line, Moxfield style; lines without a set get your free owned printing, else the newest regular paper printing</span>
 </form>
 {% endif %}
 
 {% if loc.type != 'deck' %}
 <h2>Edit</h2>
 <form method="post" action="{{ url_for('location_edit', location_id=loc.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-Name <input name="name" value="{{ loc.name }}" size="24" required>
-Type <select name="type">{% for t in USER_TYPES %}<option {{ 'selected' if t == loc.type }}>{{ t }}</option>{% endfor %}</select>
-Notes <input name="notes" value="{{ loc.notes }}" size="30">
+<label>Name <input name="name" value="{{ loc.name }}" size="24" required></label>
+<label>Type <select name="type">{% for t in USER_TYPES %}<option {{ 'selected' if t == loc.type }}>{{ t }}</option>{% endfor %}</select></label>
+<label>Notes <input name="notes" value="{{ loc.notes }}" size="30"></label>
 <button>Save</button>
 </form>
 {% if loc.archived %}

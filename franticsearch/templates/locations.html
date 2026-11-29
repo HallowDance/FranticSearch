@@ -21,9 +21,9 @@
 {% endif %}
 <form method="post" action="{{ url_for('locations_create') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <fieldset><legend>New location</legend>
-Name <input name="name" size="24" required>
-Type <select name="type">{% for t in USER_TYPES %}<option>{{ t }}</option>{% endfor %}</select>
-Notes <input name="notes" size="30">
+<label>Name <input name="name" size="24" required></label>
+<label>Type <select name="type">{% for t in USER_TYPES %}<option>{{ t }}</option>{% endfor %}</select></label>
+<label>Notes <input name="notes" size="30"></label>
 <button>Create</button>
 <div class="muted">Decks hold their own cards: create them on the <a href="{{ url_for('decks_list') }}">Decks</a> page.</div>
 </fieldset>

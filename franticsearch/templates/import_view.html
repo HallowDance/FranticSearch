@@ -15,11 +15,11 @@
 <h2>Unresolved lines</h2>
 {% if rows %}
 <table class="grid">
-<tr><th>Line</th><th>Qty</th><th>As written</th><th>Problem</th><th>Status</th><th></th></tr>
+<tr><th>Line</th><th>Qty</th><th>As written</th><th>Problem</th><th>Status</th><th><span class="vh">Actions</span></th></tr>
 {% for u in rows %}
 <tr><td class="num">{{ u.line_no }}</td><td class="num">{{ u.qty }}</td>
 <td class="mono">{{ u.raw }}</td><td>{{ u.problem }}</td><td>{{ u.status }}</td>
-<td>{% if u.status == 'open' %}<a href="{{ url_for('import_fix', uid=u.id) }}">Fix&hellip;</a>
+<td>{% if u.status == 'open' %}<a href="{{ url_for('import_fix', uid=u.id) }}">Fix<span class="vh"> line {{ u.line_no }}</span>&hellip;</a>
 <form class="inline" method="post" action="{{ url_for('import_dismiss', uid=u.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button title="Don't import this line">Dismiss</button></form>{% endif %}</td></tr>
 {% endfor %}
 </table>

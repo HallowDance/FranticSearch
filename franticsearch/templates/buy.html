@@ -12,7 +12,7 @@
 {% if lines %}
 <h2>{{ lines|sum(attribute='qty') }} cards to buy</h2>
 <p>Copy as:
-{% for k, v in EXPORT_FORMATS.items() %}{% if k == fmt %}<b>[{{ v }}]</b>{% else %}<a href="{{ url_for('buy_list', format=k, hide_alt=1 if hide_alt else none) }}">{{ v }}</a>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}
+{% for k, v in EXPORT_FORMATS.items() %}{% if k == fmt %}<b aria-current="true">[{{ v }}]</b>{% else %}<a href="{{ url_for('buy_list', format=k, hide_alt=1 if hide_alt else none) }}">{{ v }}</a>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}
 &middot; <a href="{{ url_for('buy_export', format=fmt, download=1, hide_alt=1 if hide_alt else none) }}">download</a></p>
 <textarea rows="8" cols="60" readonly aria-label="buy list as {{ EXPORT_FORMATS[fmt] }}">{{ text }}</textarea>
 <table class="grid">

@@ -30,13 +30,13 @@
 {% macro back_to(anchor) %}{{ request.script_root ~ request.full_path ~ '#' ~ anchor }}{% endmacro %}
 {% macro row_id(s) %}s-{{ s.printing_id }}-{{ s.finish }}-{{ s.board }}{% endmacro %}
 {% macro slot_buttons(s, compact=false) -%}
-<form class="inline" method="post" action="{{ url_for('deck_slot_step', deck_id=deck.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="slot" value="{{ s.sid }}"><input type="hidden" name="next" value="{{ back_to(row_id(s)) }}"><button name="delta" value="-1" title="one copy fewer">&minus;</button> <button name="delta" value="1" title="one copy more">+</button></form>
-<form class="inline" method="post" action="{{ url_for('deck_slot_remove', deck_id=deck.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="slot" value="{{ s.sid }}"><input type="hidden" name="next" value="{{ back_to('board-' ~ s.board) }}"><button class="danger" title="Remove: take this card off the list">{{ '&times;'|safe if compact else 'Remove' }}</button></form>
+<form class="inline" method="post" action="{{ url_for('deck_slot_step', deck_id=deck.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="slot" value="{{ s.sid }}"><input type="hidden" name="next" value="{{ back_to(row_id(s)) }}"><button name="delta" value="-1" title="one copy fewer" aria-label="One {{ s.name }} fewer">&minus;</button> <button name="delta" value="1" title="one copy more" aria-label="One {{ s.name }} more">+</button></form>
+<form class="inline" method="post" action="{{ url_for('deck_slot_remove', deck_id=deck.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="slot" value="{{ s.sid }}"><input type="hidden" name="next" value="{{ back_to('board-' ~ s.board) }}"><button class="danger" title="Remove: take this card off the list" aria-label="Remove {{ s.name }}">{{ '&times;'|safe if compact else 'Remove' }}</button></form>
 {%- endmacro %}
 {% set ncols = (4 if readonly else (8 if short_cols else 6)) + (1 if has_tags else 0) %}
 {% macro card_href(s) %}{% if not anonymous %}{{ url_for('card', card_key=s.card_key, printing=s.printing_id) }}{% endif %}{% endmacro %}
 {% macro slot_head() -%}
-<tr>{% if editing %}<th></th>{% endif %}{{ m.sort_th('Qty', 'qty', sort) }}{{ m.sort_th('Card', 'name', sort) }}{{ m.sort_th('Cost', 'cost', sort) }}<th>Printing</th>{% if has_tags %}{{ m.sort_th('Tags', 'tags', sort) }}{% endif %}{% if not readonly %}<th>Status</th>{% if short_cols %}<th>Free</th><th>Where (free)</th>{% endif %}<th></th>{% endif %}</tr>
+<tr>{% if editing %}<th><span class="vh">Change</span></th>{% endif %}{{ m.sort_th('Qty', 'qty', sort) }}{{ m.sort_th('Card', 'name', sort) }}{{ m.sort_th('Cost', 'cost', sort) }}<th>Printing</th>{% if has_tags %}{{ m.sort_th('Tags', 'tags', sort) }}{% endif %}{% if not readonly %}<th>Status</th>{% if short_cols %}<th>Free</th><th>Where (free)</th>{% endif %}<th><span class="vh">Edit</span></th>{% endif %}</tr>
 {%- endmacro %}
 {# In deck / proxies / short as one cell: "✓", "✓ 1 proxy", "1 in deck, 1 short". #}
 {% macro proxies(n) %}{{ n }} prox{{ 'y' if n == 1 else 'ies' }}{% endmacro %}
@@ -53,7 +53,7 @@
 {% if has_tags %}<td>{{ s.tags|join(', ') }}</td>{% endif %}
 {% if not readonly %}<td>{{ slot_status(s) }}</td>
 {% if short_cols %}{% if s.short %}<td class="num">{{ s.free }}</td><td>{{ s.free_where or '' }}{% if not s.free and s.owned_any %}<span class="muted">{{ s.owned_any }} in other printings or other decks</span>{% endif %}</td>{% else %}<td></td><td></td>{% endif %}{% endif %}
-<td><a href="{{ url_for('deck_slot', deck_id=deck.id, slot=s.sid) }}">edit</a></td>{% endif %}</tr>
+<td><a href="{{ url_for('deck_slot', deck_id=deck.id, slot=s.sid) }}">edit<span class="vh"> {{ s.name }}</span></a></td>{% endif %}</tr>
 {%- endmacro %}
 {% macro tiles(rows) -%}
 <div class="cardgrid">{% for s in rows %}{% if editing %}<div class="tilebox" id="{{ row_id(s) }}">{% endif %}{{ m.card_tile(card_href(s)|trim, s.name, s.image, s.qty_wanted if s.qty_wanted > 1 else none) }}{% if editing %}<div class="tilebtns">{{ slot_buttons(s, compact=true) }}</div></div>{% endif %}{% endfor %}</div>
@@ -79,11 +79,11 @@
 <p class="viewswitch">{{ m.view_switch(bare=true) }}
 {% if has_tags %}<span class="nowrap">&middot; Group main by:
 {% for v, label in [('type', 'Type'), ('tag', 'Tag')] %}{% set args = request.args.to_dict() %}{% set _ = args.update(group=v) %}{% set _ = args.update(request.view_args) %}
-{% if group == v %}<b>[{{ label }}]</b>{% else %}<a href="{{ url_for(request.endpoint, **args) }}">{{ label }}</a>{% endif %}
+{% if group == v %}<b aria-current="true">[{{ label }}]</b>{% else %}<a href="{{ url_for(request.endpoint, **args) }}">{{ label }}</a>{% endif %}
 {% endfor %}</span>{% endif %}
 {% if not readonly and slots %}{% set args = request.args.to_dict() %}<span class="nowrap">&middot; List:
-{% if editing %}{% set _ = args.pop('edit', None) %}<a href="{{ url_for('deck_view', deck_id=deck.id, **args) }}">View</a> <b>[Edit]</b>
-{% else %}{% set _ = args.update(edit='1') %}<b>[View]</b> <a href="{{ url_for('deck_view', deck_id=deck.id, **args) }}">Edit</a>{% endif %}</span>{% endif %}</p>
+{% if editing %}{% set _ = args.pop('edit', None) %}<a href="{{ url_for('deck_view', deck_id=deck.id, **args) }}">View</a> <b aria-current="true">[Edit]</b>
+{% else %}{% set _ = args.update(edit='1') %}<b aria-current="true">[View]</b> <a href="{{ url_for('deck_view', deck_id=deck.id, **args) }}">Edit</a>{% endif %}</span>{% endif %}</p>
 {% if editing %}<p class="muted viewswitch">&minus; / + change a card's count, Remove takes it off the list (copies in the deck go on the return list). Tags are on each card's edit page.</p>{% endif %}
 <div class="deckcols"><div class="deckmain">
 {% if slots and not shown %}<p class="muted">No cards match the filter.</p>{% endif %}
@@ -114,8 +114,8 @@
 {% set peak = curve|map(attribute=1)|max %}
 {% if peak %}
 <table class="grid curve">
-<tr><th>MV</th><th>Cards</th><th></th></tr>
-{% for mv, n in curve %}<tr><td class="num">{{ mv }}</td><td class="num">{{ n }}</td><td class="bar">{{ '&#9608;'|safe * n }}</td></tr>{% endfor %}
+<tr><th>MV</th><th>Cards</th><th><span class="vh">Bar</span></th></tr>
+{% for mv, n in curve %}<tr><td class="num">{{ mv }}</td><td class="num">{{ n }}</td><td class="bar"><span aria-hidden="true">{{ '&#9608;'|safe * n }}</span></td></tr>{% endfor %}
 </table>
 <p class="muted">Mana curve: non-land cards in main + commander.</p>
 {% endif %}
@@ -145,10 +145,10 @@
 {% endif %}
 <h2 id="paste">Add cards from a list</h2>
 <form method="post" action="{{ url_for('deck_paste', deck_id=deck.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-{% if paste %}<div class="flash error">{% for p in paste.problems %}{{ p }}<br>{% endfor %}</div>{% endif %}
-<textarea name="text" rows="6" cols="50" placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;2 Arcane Signet (VOC) 159 *F*">{{ paste.text if paste }}</textarea><br>
-Board <select name="board">{% for b in BOARDS %}<option value="{{ b }}" {{ 'selected' if b == 'main' }}>{{ BOARD_NAMES[b] }}</option>{% endfor %}</select>
-<button>Add to deck</button> <span class="muted">Moxfield/MTGA lines; section headers (Commander, Sideboard...) override the board. Lines without a set get your free printing, else the newest one. This only changes the list; cards move via the pull list.</span>
+{% if paste %}<div class="flash error" id="paste-problems" role="alert">{% for p in paste.problems %}{{ p }}<br>{% endfor %}</div>{% endif %}
+<textarea name="text" rows="6" cols="50" aria-label="Card list, one card per line" aria-describedby="paste-help{{ ' paste-problems' if paste }}"{{ ' aria-invalid="true"'|safe if paste }} placeholder="4 Lightning Bolt&#10;1 Sol Ring (C21) 263&#10;2 Arcane Signet (VOC) 159 *F*">{{ paste.text if paste }}</textarea><br>
+<label>Board <select name="board">{% for b in BOARDS %}<option value="{{ b }}" {{ 'selected' if b == 'main' }}>{{ BOARD_NAMES[b] }}</option>{% endfor %}</select></label>
+<button>Add to deck</button> <span class="muted" id="paste-help">Moxfield/MTGA lines; section headers (Commander, Sideboard...) override the board. Lines without a set get your free printing, else the newest one. This only changes the list; cards move via the pull list.</span>
 </form>
 {% endif %}
 </div></div>

@@ -7,7 +7,7 @@
 <label>Name <input name="q" value="{{ f.q }}" size="20" autofocus></label>
 <label>Type <input name="type" value="{{ f.type }}" size="16" placeholder="legendary elf"></label>
 <label>Text <input name="text" value="{{ f.text }}" size="20" placeholder="draw a card"></label><br>
-<span class="nowrap">{% for c, cname in COLORS.items() if c != 'M' %}<label title="{{ cname }}"><input type="checkbox" name="c" value="{{ c }}" {{ 'checked' if c in f.colors }}>{{ ('{' ~ c ~ '}')|mana }}</label>{% endfor %}</span>
+<span class="nowrap">{% for c, cname in COLORS.items() if c != 'M' %}<label title="{{ cname }}"><input type="checkbox" name="c" value="{{ c }}" {{ 'checked' if c in f.colors }}><span aria-hidden="true">{{ ('{' ~ c ~ '}')|mana }}</span><span class="vh">{{ cname }}</span></label>{% endfor %}</span>
 <select name="color_mode" aria-label="colour match">{% for k, v in COLOR_MODES.items() %}<option value="{{ k }}" {{ 'selected' if f.color_mode == k }}>{{ v }}</option>{% endfor %}</select>
 <select name="color_field" aria-label="colour or identity">{% for k, v in COLOR_FIELDS.items() %}<option value="{{ k }}" {{ 'selected' if f.color_field == k }}>{{ v }}</option>{% endfor %}</select>
 <label>MV <select name="mv_op" aria-label="mana value comparison">{% for k, v in MV_OPS.items() %}<option value="{{ k }}" {{ 'selected' if f.mv_op == k }}>{{ v }}</option>{% endfor %}</select><input type="number" name="mv" value="{{ f.mv }}" min="0" max="20" aria-label="mana value"></label>
@@ -32,7 +32,7 @@ Add ticked (or one row's <i>Add</i>) to <select name="target" aria-label="add to
 {% if my_decks %}<optgroup label="Decks">{% for d in my_decks %}<option value="deck:{{ d.id }}" {{ 'selected' if selected == 'deck:' ~ d.id }}>{{ d.name }}</option>{% endfor %}</optgroup>{% endif %}
 </select> <label>board (decks) <select name="board">{% for b in BOARDS %}<option value="{{ b }}" {{ 'selected' if b == 'main' }}>{{ BOARD_NAMES[b] }}</option>{% endfor %}</select></label> <button>Add ticked</button></form>{% endif %}
 <table class="grid">
-<tr>{% if can_add %}<th></th>{% endif %}{{ m.sort_th('Card', 'name', f.sort) }}{{ m.sort_th('Cost', 'cost', f.sort) }}<th>Type</th>{{ m.sort_th('Owned', 'owned', f.sort) }}<th>Free</th><th>Printings</th>{% if can_add %}<th>Add</th>{% endif %}</tr>
+<tr>{% if can_add %}<th><span class="vh">Tick</span></th>{% endif %}{{ m.sort_th('Card', 'name', f.sort) }}{{ m.sort_th('Cost', 'cost', f.sort) }}<th>Type</th>{{ m.sort_th('Owned', 'owned', f.sort) }}<th>Free</th><th>Printings</th>{% if can_add %}<th>Add</th>{% endif %}</tr>
 {% for r in cards %}
 <tr>{% if can_add %}<td><input type="checkbox" form="addsel" name="pick" value="{{ r.card_key }}" aria-label="tick {{ r.name }}"></td>{% endif %}
 <td>{{ m.card_link(url_for('card', card_key=r.card_key) ~ '#add', r.name, r.image) }}</td>
@@ -44,7 +44,7 @@ Add ticked (or one row's <i>Add</i>) to <select name="target" aria-label="add to
 <td>{{ p.set_name }} ({{ (p.released_at or '')[:4] }})</td><td class="muted">{{ (p.finishes|fromjson)|join('/') }}</td>
 <td class="num" title="owned / free">{% if p.owned %}{{ p.owned }} / {{ p.free }}{% endif %}</td></tr>{% endfor %}
 </table>{% if r.printings|length > 25 %}<a href="{{ url_for('card', card_key=r.card_key) }}#add">all {{ r.printings|length }} printings on the card page</a>{% endif %}</details></td>
-{% if can_add %}<td class="act"><input type="number" form="addsel" name="qty:{{ r.card_key }}" value="1" min="1" aria-label="quantity of {{ r.name }}"> <button form="addsel" name="only" value="{{ r.card_key }}">Add</button></td>{% endif %}
+{% if can_add %}<td class="act"><input type="number" form="addsel" name="qty:{{ r.card_key }}" value="1" min="1" aria-label="quantity of {{ r.name }}"> <button form="addsel" name="only" value="{{ r.card_key }}">Add<span class="vh"> {{ r.name }}</span></button></td>{% endif %}
 </tr>
 {% endfor %}
 </table>
@@ -53,7 +53,7 @@ Add ticked (or one row's <i>Add</i>) to <select name="target" aria-label="add to
 {% if pages > 1 %}
 <div class="pager">Page:
 {% for p in range(1, pages + 1) %}{% set pargs = request.args.to_dict(flat=false) %}{% set _ = pargs.update(page=p) %}
-{% if p == f.page %}<b>[{{ p }}]</b>{% elif p <= 3 or p > pages - 2 or (p - f.page)|abs <= 2 %}<a href="{{ url_for('add', **pargs) }}">{{ p }}</a>{% elif p == 4 or p == pages - 2 %}&hellip;{% endif %}
+{% if p == f.page %}<b aria-current="page">[{{ p }}]</b>{% elif p <= 3 or p > pages - 2 or (p - f.page)|abs <= 2 %}<a href="{{ url_for('add', **pargs) }}">{{ p }}</a>{% elif p == 4 or p == pages - 2 %}&hellip;{% endif %}
 {% endfor %}
 </div>
 {% endif %}

@@ -43,16 +43,16 @@
 <form method="post" action="{{ url_for('stock_acquire') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <input type="hidden" name="next" value="{{ url_for('card', card_key=card_key) }}">
 <table class="kv">
-<tr><th>Printing</th><td><select name="printing_id">
+<tr><th><label for="card1-printing-id">Printing</label></th><td><select id="card1-printing-id" name="printing_id">
 {% for p in printings %}<option value="{{ p.scryfall_id }}" {{ 'selected' if p.scryfall_id == shown.scryfall_id }}>{{ p.set_code|upper }} #{{ p.collector_number }} &mdash; {{ p.set_name }} ({{ (p.released_at or '')[:4] }}) [{{ (p.finishes|fromjson)|join('/') }}]{% if p.lang != 'en' %} {{ p.lang }}{% endif %}</option>{% endfor %}
 </select></td></tr>
-<tr><th>Finish</th><td><select name="finish">{% for fi in FINISHES %}<option>{{ fi }}</option>{% endfor %}</select> <span class="muted">must be one the printing exists in</span></td></tr>
-<tr><th>Quantity</th><td><input type="number" name="qty" value="1" min="1"></td></tr>
-<tr><th>Location</th><td><select name="location_id">{% for l in locs %}<option value="{{ l.id }}" {{ 'selected' if l.id == last_location }}>{{ l.name }}</option>{% endfor %}</select></td></tr>
-<tr><th>Note</th><td><input name="note" size="40" placeholder="optional, e.g. bought at LGS"></td></tr>
+<tr><th><label for="card1-finish">Finish</label></th><td><select id="card1-finish" name="finish">{% for fi in FINISHES %}<option>{{ fi }}</option>{% endfor %}</select> <span class="muted">must be one the printing exists in</span></td></tr>
+<tr><th><label for="card1-qty">Quantity</label></th><td><input type="number" id="card1-qty" name="qty" value="1" min="1"></td></tr>
+<tr><th><label for="card1-location-id">Location</label></th><td><select id="card1-location-id" name="location_id">{% for l in locs %}<option value="{{ l.id }}" {{ 'selected' if l.id == last_location }}>{{ l.name }}</option>{% endfor %}</select></td></tr>
+<tr><th><label for="card1-note">Note</label></th><td><input id="card1-note" name="note" size="40" placeholder="optional, e.g. bought at LGS"></td></tr>
 <tr><th></th><td><details><summary>Condition / language</summary>
-Condition <select name="condition">{% for c in CONDITIONS %}<option value="{{ c }}">{{ c }} &ndash; {{ CONDITION_NAMES[c] }}</option>{% endfor %}</select>
-Language <select name="lang">{% for code, lname in LANGUAGES.items() %}<option value="{{ code }}">{{ lname }}</option>{% endfor %}</select>
+<label>Condition <select name="condition">{% for c in CONDITIONS %}<option value="{{ c }}">{{ c }} &ndash; {{ CONDITION_NAMES[c] }}</option>{% endfor %}</select></label>
+<label>Language <select name="lang">{% for code, lname in LANGUAGES.items() %}<option value="{{ code }}">{{ lname }}</option>{% endfor %}</select></label>
 </details></td></tr>
 <tr><th></th><td><button>Add to collection</button></td></tr>
 </table>
@@ -66,12 +66,12 @@ Language <select name="lang">{% for code, lname in LANGUAGES.items() %}<option v
 <form method="post" action="{{ url_for('deck_add_card') }}" class="deckadd"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <input type="hidden" name="next" value="{{ request.script_root ~ request.full_path }}">
 <table class="kv">
-<tr><th>Printing</th><td><select name="printing_id">
+<tr><th><label for="card2-printing-id">Printing</label></th><td><select id="card2-printing-id" name="printing_id">
 {% for p in printings %}<option value="{{ p.scryfall_id }}" {{ 'selected' if p.scryfall_id == shown.scryfall_id }}>{{ p.set_code|upper }} #{{ p.collector_number }} &mdash; {{ p.set_name }} ({{ (p.released_at or '')[:4] }}) [{{ (p.finishes|fromjson)|join('/') }}]</option>{% endfor %}
 </select></td></tr>
-<tr><th>Finish</th><td><select name="finish">{% for fi in FINISHES %}<option>{{ fi }}</option>{% endfor %}</select></td></tr>
-<tr><th>Quantity</th><td><input type="number" name="qty" value="1" min="1"></td></tr>
-<tr><th>Deck</th><td><select name="deck_id">{% for d in my_decks %}<option value="{{ d.id }}" {{ 'selected' if d.id == last_deck }}>{{ d.name }}</option>{% endfor %}</select>
+<tr><th><label for="card2-finish">Finish</label></th><td><select id="card2-finish" name="finish">{% for fi in FINISHES %}<option>{{ fi }}</option>{% endfor %}</select></td></tr>
+<tr><th><label for="card2-qty">Quantity</label></th><td><input type="number" id="card2-qty" name="qty" value="1" min="1"></td></tr>
+<tr><th><label for="card2-deck-id">Deck</label></th><td><select id="card2-deck-id" name="deck_id">{% for d in my_decks %}<option value="{{ d.id }}" {{ 'selected' if d.id == last_deck }}>{{ d.name }}</option>{% endfor %}</select>
 <select name="board" aria-label="board">{% for b in BOARDS %}<option value="{{ b }}" {{ 'selected' if b == 'main' }}>{{ BOARD_NAMES[b] }}</option>{% endfor %}</select></td></tr>
 <tr><th></th><td><button>Add to deck</button> <span class="muted">changes the deck's list; the card moves in via its pull list</span></td></tr>
 </table>
@@ -85,12 +85,12 @@ Language <select name="lang">{% for code, lname in LANGUAGES.items() %}<option v
 <input type="hidden" name="card_key" value="{{ card_key }}">
 <input type="hidden" name="next" value="{{ request.script_root ~ request.full_path }}">
 <table class="kv">
-<tr><th>Printing</th><td><select name="printing_id"><option value="">Any printing</option>
+<tr><th><label for="card3-printing-id">Printing</label></th><td><select id="card3-printing-id" name="printing_id"><option value="">Any printing</option>
 {% for p in printings %}<option value="{{ p.scryfall_id }}">{{ p.set_code|upper }} #{{ p.collector_number }} &mdash; {{ p.set_name }} ({{ (p.released_at or '')[:4] }}) [{{ (p.finishes|fromjson)|join('/') }}]{% if p.lang != 'en' %} {{ p.lang }}{% endif %}</option>{% endfor %}
 </select></td></tr>
-<tr><th>Finish</th><td><select name="finish"><option value="">Any finish</option>{% for fi in FINISHES %}<option>{{ fi }}</option>{% endfor %}</select></td></tr>
-<tr><th>Quantity</th><td><input type="number" name="qty" value="1" min="1"></td></tr>
-<tr><th>Note</th><td><input name="note" size="40" maxlength="200" placeholder="optional"></td></tr>
+<tr><th><label for="card3-finish">Finish</label></th><td><select id="card3-finish" name="finish"><option value="">Any finish</option>{% for fi in FINISHES %}<option>{{ fi }}</option>{% endfor %}</select></td></tr>
+<tr><th><label for="card3-qty">Quantity</label></th><td><input type="number" id="card3-qty" name="qty" value="1" min="1"></td></tr>
+<tr><th><label for="card3-note">Note</label></th><td><input id="card3-note" name="note" size="40" maxlength="200" placeholder="optional"></td></tr>
 <tr><th></th><td><button>Add to wishlist</button></td></tr>
 </table>
 </form>
