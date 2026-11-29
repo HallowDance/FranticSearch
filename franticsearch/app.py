@@ -158,6 +158,11 @@ def create_app(config: dict | None = None) -> Flask:
     def _fromjson(value: str | None):
         return json.loads(value) if value else None
 
+    @app.template_filter("when")
+    def _when(value: str | None) -> str:
+        """An ISO timestamp as ``2026-11-28 20:31 UTC`` (timestamps are stored in UTC)."""
+        return f"{value[:16].replace('T', ' ')} UTC" if value else ""
+
     @app.template_filter("mana")
     def _mana(text: str | None) -> Markup:
         return mana_symbols(text)
@@ -172,6 +177,9 @@ def create_app(config: dict | None = None) -> Flask:
 
 _SYMBOL = re.compile(r"\{([^{}]{1,8})\}")
 _SYMBOL_FILES = {"½": "HALF", "∞": "INFINITY"}
+# Spoken names for the common symbols (alt text); others keep their {X} form.
+_SYMBOL_NAMES = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green", "C": "colorless",
+                 "S": "snow", "X": "X", "T": "tap", "Q": "untap", "E": "energy"}
 
 
 def mana_symbols(text: str | None) -> Markup:
@@ -184,9 +192,10 @@ def mana_symbols(text: str | None) -> Markup:
         name = _SYMBOL_FILES.get(sym, sym.replace("/", "").upper())
         out.append(escape(text[pos:m.start()]))
         if name.isascii() and name.isalnum():
+            spoken = _SYMBOL_NAMES.get(sym.upper(), sym if sym.isdigit() else m.group(0))
             out.append(Markup(
                 '<img class="sym" src="https://svgs.scryfall.io/card-symbols/{}.svg" alt="{}" title="{}">'
-            ).format(name, m.group(0), m.group(0)))
+            ).format(name, spoken, m.group(0)))
         else:
             out.append(escape(m.group(0)))
         pos = m.end()
@@ -398,6 +407,7 @@ def _register_routes(app: Flask) -> None:
             "index.html",
             totals=queries.totals(conn, _uid()),
             locs=locations.list_all(conn, _uid()),
+            decks=[(d, deckplan.status(deckplan.state(conn, d))) for d in decks.list_all(conn, _uid())],
             sync_status=db.get_meta(conn, "sync_status", "never run"),
             last_sync_at=db.get_meta(conn, "last_sync_at"),
         )

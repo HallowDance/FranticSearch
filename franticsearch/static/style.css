@@ -137,3 +137,14 @@ form.filters input[type=checkbox] { margin: 0 1px 0 4px; }
 }
 div.actions { margin: 0 0 6px; line-height: 2; }
 .spaced { margin-top: 6px; }
+/* 0.2.0: location rows keep their Move / Set count / Remove forms behind a disclosure;
+   the bulk "Move ticked" bar sits above the table. */
+td.act details[open] > summary { margin-bottom: 3px; }
+form.bulkbar { margin: 0 0 6px; }
+/* Phones: drop secondary columns so the important ones (copies, locations, add) fit. */
+@media (max-width: 640px) {
+  table.coll th:nth-child(3), table.coll td:nth-child(3),
+  table.coll th:nth-child(5), table.coll td:nth-child(5),
+  table.locstock th:nth-child(3), table.locstock td:nth-child(3) { display: none; }
+  table.grid .opt { display: none; }
+}

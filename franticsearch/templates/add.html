@@ -32,12 +32,12 @@ Add ticked (or one row's <i>Add</i>) to <select name="target" aria-label="add to
 {% if my_decks %}<optgroup label="Decks">{% for d in my_decks %}<option value="deck:{{ d.id }}" {{ 'selected' if selected == 'deck:' ~ d.id }}>{{ d.name }}</option>{% endfor %}</optgroup>{% endif %}
 </select> <label>board (decks) <select name="board">{% for b in BOARDS %}<option value="{{ b }}" {{ 'selected' if b == 'main' }}>{{ BOARD_NAMES[b] }}</option>{% endfor %}</select></label> <button>Add ticked</button></form>{% endif %}
 <table class="grid">
-<tr>{% if can_add %}<th><span class="vh">Tick</span></th>{% endif %}{{ m.sort_th('Card', 'name', f.sort) }}{{ m.sort_th('Cost', 'cost', f.sort) }}<th>Type</th>{{ m.sort_th('Owned', 'owned', f.sort) }}<th>Free</th><th>Printings</th>{% if can_add %}<th>Add</th>{% endif %}</tr>
+<tr>{% if can_add %}<th><span class="vh">Tick</span></th>{% endif %}{{ m.sort_th('Card', 'name', f.sort) }}{{ m.sort_th('Cost', 'cost', f.sort) }}<th class="opt">Type</th>{{ m.sort_th('Owned', 'owned', f.sort) }}<th class="opt">Free</th><th>Printings</th>{% if can_add %}<th>Add</th>{% endif %}</tr>
 {% for r in cards %}
 <tr>{% if can_add %}<td><input type="checkbox" form="addsel" name="pick" value="{{ r.card_key }}" aria-label="tick {{ r.name }}"></td>{% endif %}
 <td>{{ m.card_link(url_for('card', card_key=r.card_key) ~ '#add', r.name, r.image) }}</td>
-<td class="cost">{{ r.mana_cost|mana }}</td><td>{{ r.type_line or '' }}</td>
-<td class="num">{{ r.owned or '' }}</td><td class="num">{{ r.free or '' }}</td>
+<td class="cost">{{ r.mana_cost|mana }}</td><td class="opt">{{ r.type_line or '' }}</td>
+<td class="num">{{ r.owned or '' }}</td><td class="num opt">{{ r.free or '' }}</td>
 <td><details><summary>{{ r.printings|length }} printing{{ '' if r.printings|length == 1 else 's' }}</summary>
 <table class="grid inner">
 {% for p in r.printings[:25] %}<tr><td>{{ m.card_link(url_for('card', card_key=r.card_key, printing=p.scryfall_id) ~ '#add', p.set_code|upper ~ ' #' ~ p.collector_number, p.image_normal) }}</td>

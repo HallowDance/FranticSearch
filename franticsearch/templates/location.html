@@ -16,7 +16,15 @@
 <div class="cardgrid">{% for s in stock %}{{ m.card_tile(url_for('card', card_key=s.card_key, printing=s.printing_id), s.name, s.image, s.qty, s.set_code|upper ~ ' #' ~ s.collector_number ~ ('' if s.finish == 'nonfoil' else ' ' ~ s.finish)) }}{% endfor %}</div>
 {% if manual %}<p class="muted">Switch to the text view to move, recount or remove cards.</p>{% endif %}
 {% else %}
-<table class="grid">
+{% if manual %}
+{% set dests = locs|rejectattr('id', 'equalto', loc.id)|list %}
+<form id="bulk" class="bulkbar" method="post" action="{{ url_for('location_move_selected', location_id=loc.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<input type="hidden" name="next" value="{{ request.script_root ~ request.full_path }}">
+{% if dests %}Move all copies of the ticked lines to <select name="to_id" aria-label="move ticked to">{% for l in dests %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select> <button>Move ticked</button>
+{% else %}<span class="muted">Create another location to move cards in bulk.</span>{% endif %}
+</form>
+{% endif %}
+<table class="grid locstock">
 <tr>{% if manual %}<th><span class="vh">Tick</span></th>{% endif %}{{ m.sort_th('Card', 'name', sort) }}{{ m.sort_th('Cost', 'cost', sort) }}{{ m.sort_th('Printing', 'set', sort) }}{{ m.sort_th('Qty', 'qty', sort) }}{% if manual %}<th>Actions</th>{% endif %}</tr>
 {% for s in stock %}
 <tr>
@@ -25,18 +33,10 @@
 <td class="cost">{{ s.mana_cost|mana }}</td>
 <td>{{ s.set_code|upper }} #{{ s.collector_number }} {{ m.key_tags(s) }}</td>
 <td class="num">{{ s.qty }}</td>
-{% if manual %}<td class="act">{{ m.stock_actions(s, locs) }}</td>{% endif %}
+{% if manual %}<td class="act"><details><summary>Move, count, remove<span class="vh"> {{ s.name }}</span></summary>{{ m.stock_actions(s, locs) }}</details></td>{% endif %}
 </tr>
 {% endfor %}
 </table>
-{% if manual %}
-{% set dests = locs|rejectattr('id', 'equalto', loc.id)|list %}
-<form id="bulk" method="post" action="{{ url_for('location_move_selected', location_id=loc.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-<input type="hidden" name="next" value="{{ request.script_root ~ request.full_path }}">
-{% if dests %}Move all copies of the ticked lines to <select name="to_id" aria-label="move ticked to">{% for l in dests %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select> <button>Move ticked</button>
-{% else %}<span class="muted">Create another location to move cards in bulk.</span>{% endif %}
-</form>
-{% endif %}
 {% endif %}
 {% elif all_lines %}<p>No cards match the filter.</p>
 {% else %}<p class="muted">Empty.</p>{% endif %}

@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.2.0 (2026-11-29)
+
+- Search: tick results and add them to a location or deck in one go (#35)
+- Security: Content-Security-Policy and other security headers, a password change logs out
+  your other sessions, private backup files (#36)
+- Accessibility: skip link, labelled form fields, screen-reader names for buttons, visible
+  keyboard focus, larger tap targets (#36)
+- Overview lists your decks with their status, plus links to the pull and buy lists; the last
+  Scryfall sync reads as a plain date
+- Locations: each card's Move / Set count / Remove forms fold behind one link, and the
+  "Move ticked" bar sits above the list
+- Phones: the collection, location and search tables drop secondary columns (type, cost,
+  free) so copies and locations fit without scrolling sideways
+- Mana symbols have spoken alt text ("blue", "2", "tap")
+
+## 0.1.0
+
+First prototype: phases 1–6 of PLAN.md (PRs #1–#34).

@@ -16,7 +16,7 @@
 {% if view == 'images' %}
 <div class="cardgrid">{% for r in rows %}{{ m.card_tile(url_for('card', card_key=r.card_key), r.name, r.image, r.qty) }}{% endfor %}</div>
 {% else %}
-<table class="grid">
+<table class="grid coll">
 <tr>{{ m.sort_th('Card', 'name', f.sort) }}{{ m.sort_th('Cost', 'cost', f.sort) }}{{ m.sort_th('Type', 'type', f.sort) }}{{ m.sort_th('Copies', 'qty', f.sort) }}{{ m.sort_th('Printings', 'printings', f.sort) }}<th>Locations</th></tr>
 {% for r in rows %}
 <tr>
