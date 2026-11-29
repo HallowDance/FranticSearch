@@ -100,9 +100,9 @@ Keep domain logic framework-free (unit-testable) and the Flask layer thin.
 - **Off-machine backups** (since 2026-10-27, PLAN.md § Off-machine backups): `franticsearch-offsite.timer` (03:50, `Persistent=true`) makes a user-data backup (~0.4 MB, no card cache; local copies in `data/backups/user-data/`), encrypts it with gpg to `~/.config/franticsearch/backup-key.asc` (public key only; the private key is kept off the laptop by the user) and rsyncs it to `theorycorner.com:franticsearch-backups`, keeping 30. Check with `systemctl --user status franticsearch-offsite` / `journalctl --user -u franticsearch-offsite`. Restoring one needs the private key, then `restore` + `sync` (steps in PLAN.md).
 - **Git**: `origin` is SSH (`git@github.com:HallowDance/FranticSearch.git`); `gh` is logged in as HallowDance.
 
-## Status (2026-10-27)
+## Status (2026-11-29)
 
-- **All six phases are shipped**, PRs #1–#34 merged to `main`. Still a prototype:
+- **All six phases are shipped**, PRs #1–#36 merged to `main`. Still a prototype:
   - #1 phase 1 + Scryfall JSONL sync fix · #2 phase 2 import · #3 reverse-proxy support
   - #4 UI improvements (quick add, paste, move ticked, undo, nav search, sorting, deck groups, mana symbols, image view)
   - #5 plan · #6 phase 2b users & sharing · #7 location filters · #8 phase 3 card search · #9 docs handoff
@@ -116,8 +116,9 @@ Keep domain logic framework-free (unit-testable) and the Flask layer thin.
   - #27 docs · #28 filters on the collection and deck pages · #29 deck Manage page (settings, sharing, export, delete)
   - #30 deck edit mode (-1 / +1 / Remove, Put it back) · #31 deck tags (migration 008) · #32 deck page switch line + two columns on desktop · #33 deck status line
   - #34 wishlist (migration 009; separate from the buy list, got it, sharing; PLAN.md § Wishlist)
+  - #35 search: add ticked results to a location or deck · #36 security audit (CSP + headers, password change ends other sessions, private backups) and accessibility pass (WCAG 2.2 AA)
   - Straight to `main` since 2026-10-26 (minor edits): image view one card per line on phones; versioned `style.css` URL (`?v=<mtime>`) so phones pick up CSS changes
-- 159 tests pass.
+- 172 tests pass.
 - Verified on real data: Scryfall sync (118,893 printings); Moxfield deck text, both exports (100/100); Moxfield collection CSV (337 rows, 0 unresolved, in "Rares Binder"); phase 4–6 pages via read-only GETs; mark as built (old pull version, then the new acquire version: Millicent 100 short → complete) and restore on copies of the live DB; phone layout via headless Chromium at 390 px; wishlist paste, exports and pages on a copy of the live DB (live migrated to schema 9 on 2026-10-27).
 - **Unverified**: `docker compose up --build` itself (no container runtime on the dev machine).
 - **Next**: nothing in progress. Candidates: `docs/SCALING.md` § Prioritised backlog (Stage 1: timers, Secure cookie, separate live checkout; Stage 3: FOSS packaging, licence) and PLAN.md § What's next (Scryfall query syntax, trades, prices). **CI/CD waits for the first proper release.** Ask the user which.
