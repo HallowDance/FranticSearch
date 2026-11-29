@@ -14,6 +14,8 @@
 - Phones: the collection, location and search tables drop secondary columns (type, cost,
   free) so copies and locations fit without scrolling sideways
 - Mana symbols have spoken alt text ("blue", "2", "tap")
+- A little prettier, still 90s: gradient title and section bars, an accent on the current tab,
+  softer buttons and inputs, row highlight on hover, ✔ / ⚠ on messages
 
 ## 0.1.0
 
