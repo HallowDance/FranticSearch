@@ -12,10 +12,10 @@
 {% macro loc_link(id, name, type) -%}<a href="{{ url_for('location_view', location_id=id) }}">{{ place(name, type) }}</a>{%- endmacro %}
 
 {# Column header that sorts the current page by `key` (click again to reverse). #}
-{% macro sort_th(label, key, current) -%}
+{% macro sort_th(label, key, current, cls='') -%}
 {% set desc = current == key %}
 {% set args = request.args.to_dict() %}{% set _ = args.update(sort=('-' ~ key if desc else key), page=1) %}{% set _ = args.pop('all', None) %}{% set _ = args.update(request.view_args) %}
-<th scope="col"{% if current == key %} aria-sort="ascending"{% elif current == '-' ~ key %} aria-sort="descending"{% endif %}><a class="sort" href="{{ url_for(request.endpoint, **args) }}">{{ label }}</a>{% if current == key %} <span aria-hidden="true">&#9650;</span>{% elif current == '-' ~ key %} <span aria-hidden="true">&#9660;</span>{% endif %}</th>
+<th scope="col"{% if cls %} class="{{ cls }}"{% endif %}{% if current == key %} aria-sort="ascending"{% elif current == '-' ~ key %} aria-sort="descending"{% endif %}><a class="sort" href="{{ url_for(request.endpoint, **args) }}">{{ label }}</a>{% if current == key %} <span aria-hidden="true">&#9650;</span>{% elif current == '-' ~ key %} <span aria-hidden="true">&#9660;</span>{% endif %}</th>
 {%- endmacro %}
 
 {# Text | Images switch for card lists (the choice is kept in the session).

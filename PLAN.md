@@ -99,6 +99,13 @@ Card search as built (phase 3, 2026-10-18):
 - Left out by default: digital-only printings, art-series cards, and tokens/emblems unless the type includes "token".
 - `queries.CardSearch` / `queries.search` build one SQL query. Owned/free counts come from a per-user join on `stock`. Real data: 5–410 ms per page.
 
+Search from a deck (decided 2026-12-03):
+- Opening Search from a deck (`/add?deck=<id>` and nothing else) pre-fills the form: the commanders' colour identity as *at most* + *colour identity* (colourless commander = colourless), and *legal in* the deck's format. It doesn't search until submitted, so the pre-filled fields can be changed first; a deck without commander or format pre-fills nothing.
+- With a deck target, results get an **In deck** column (wanted copies of that card, any printing, all boards). On phones it replaces Owned; the Printings column is hidden on phones.
+- Card pages offer the deck last opened (or added to) first.
+
+Default printing (changed 2026-12-03): when nothing is owned, the default (`importer._preference`; card page, imports, pasted lists, search adds) also skips *masterpiece* sets (e.g. Multiverse Legends), prefers printings that exist in nonfoil, and within a set the lowest collector number (the main version rather than showcase / borderless extras). The card page now shows that printing and its finish instead of the newest printing.
+
 ### 6. History & undo
 Ledger view per card, per location, per deck (History page filters, linked from each page). Undo any batch by writing compensating movements (never deleting rows).
 
