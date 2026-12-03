@@ -59,7 +59,7 @@ def test_filters_keep_sort_and_tick_only_shown_rows(client, conn):
     page = client.get(f"/locations/{loc}?finish=foil&all=1&sort=-qty").data.decode()
     assert page.count('name="row"') == 1 and page.count(" checked ") + page.count(" checked>") == 1
     assert 'name="sort" value="-qty"' in page                   # the filter form keeps the sort
-    assert "finish=foil" in page[page.index('class="sort"') - 200:page.index('class="sort"')]  # sorting keeps the filter
+    assert "finish=foil" in page[page.index('class="sort"'):page.index('class="sort"') + 200]  # sorting keeps the filter
 
 
 def test_shared_view_can_filter(client, app, conn):

@@ -340,3 +340,16 @@ def test_accessibility_basics(app, client, conn):
     login = app.test_client().get("/login").data
     assert b'<label for="username">' in login and b'autocomplete="username"' in login
     assert b'<label for="password">' in login and b'autocomplete="current-password"' in login
+
+
+def test_ux_020(client, conn):
+    from franticsearch.app import mana_symbols
+    deck_id = decks.create(conn, "Burn", "modern", owner=ALICE)
+    page = client.get("/").data.decode()
+    assert f'/decks/{deck_id}">Burn</a></td><td>modern</td><td>complete</td>' in page
+    loc = locations.create(conn, "Binder A", "binder", owner=ALICE)
+    ledger.acquire(conn, loc, StockKey(SOL_C21), 1)
+    page = client.get(f"/locations/{loc}").data.decode()
+    assert page.index('id="bulk"') < page.index('class="grid locstock"')    # bulk move above the list
+    assert "<details><summary>Move, count, remove" in page
+    assert 'alt="2"' in mana_symbols("{2}{U}") and 'alt="blue"' in mana_symbols("{U}")

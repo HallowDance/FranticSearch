@@ -4,9 +4,9 @@
 <table class="grid kv">
 <tr><th>Copies owned</th><td class="num">{{ totals.copies }}</td></tr>
 <tr><th>Distinct cards</th><td class="num">{{ totals.cards }}</td></tr>
-<tr><th>Locations</th><td class="num">{{ totals.locations }}</td></tr>
+<tr><th>Locations (not decks)</th><td class="num">{{ totals.locations }}</td></tr>
 <tr><th>Printings in cache</th><td class="num">{{ totals.printings }}</td></tr>
-<tr><th>Scryfall sync</th><td>{{ sync_status }}{% if last_sync_at %} <span class="muted">(last {{ last_sync_at }})</span>{% endif %} &middot; <a href="{{ url_for('system') }}">details</a></td></tr>
+<tr><th>Scryfall sync</th><td>{{ sync_status }}{% if last_sync_at %} <span class="muted">(last {{ last_sync_at|when }})</span>{% endif %} &middot; <a href="{{ url_for('system') }}">details</a></td></tr>
 </table>
 {% if not totals.printings %}
 <p class="flash error">The card database is empty. Run a Scryfall sync from the <a href="{{ url_for('system') }}">System</a> page before adding cards.</p>
@@ -24,4 +24,14 @@
 {% if decklocs %}<tr><td><a href="{{ url_for('decks_list') }}">Decks</a></td><td>decks</td><td class="num">{{ decklocs|sum(attribute='cards') }}</td></tr>{% endif %}
 </table>
 {% else %}<p class="muted">No locations yet.</p>{% endif %}
+<h2>Decks</h2>
+{% if decks %}
+<table class="grid">
+<tr><th>Deck</th><th>Format</th><th>Status</th></tr>
+{% for d, status in decks %}
+<tr><td><a href="{{ url_for('deck_view', deck_id=d.id) }}">{{ d.name }}</a></td><td>{{ d.format or '' }}</td><td>{{ status }}</td></tr>
+{% endfor %}
+</table>
+<p><a href="{{ url_for('pull_all') }}">Pull list</a> (cards to fetch for all decks) &middot; <a href="{{ url_for('buy_list') }}">Buy list</a> (cards you don't own) &middot; <a href="{{ url_for('decks_list') }}">All decks</a></p>
+{% else %}<p class="muted">No decks yet. <a href="{{ url_for('decks_list') }}">Create one</a> or <a href="{{ url_for('import_index') }}">import a Moxfield list</a>.</p>{% endif %}
 {% endblock %}

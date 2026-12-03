@@ -1,6 +1,6 @@
 [project]
 name = "franticsearch"
-version = "0.1.0"
+version = "0.2.0"
 description = "Self-hosted MTG collection & deck manager where every card has a location"
 requires-python = ">=3.11"
 dependencies = [
