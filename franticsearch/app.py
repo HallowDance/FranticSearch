@@ -436,9 +436,12 @@ def _register_routes(app: Flask) -> None:
         shown = next((p for p in printings if p["scryfall_id"] == selected), None)
         if shown is None and stock:
             shown = next(p for p in printings if p["scryfall_id"] == stock[0]["printing_id"])
-        shown = shown or printings[0]
+        if shown is None:  # the printing adding would pick: a free copy, else the newest regular one
+            key = importer.default_key(conn, printings, owner=_uid())
+            shown = next((p for p in printings if p["scryfall_id"] == key.printing_id), printings[0])
         return render_template(
             "card.html", printings=printings, stock=stock, shown=shown,
+            finish=importer.default_finish(shown),
             card_key=card_key, locs=_manual_locations(conn),
             history=queries.history(conn, _uid(), card_key=card_key)[:20],
             others=queries.shared_stock(conn, card_key, _uid()),
@@ -463,11 +466,23 @@ def _register_routes(app: Flask) -> None:
             if hit:
                 return redirect(url_for("card", card_key=hit["card_key"]))
         f = queries.CardSearch.from_args(request.args)
-        cards, total = queries.search(g.db, f, _uid())
         target = _my_deck(_int_arg("deck")) if request.args.get("deck") else None
+        searched = f.active()
+        prefilled = False
+        if target and not set(request.args) - {"deck"}:
+            # Fresh from a deck: pre-fill the form (commander identity, deck format), search
+            # only once it's submitted, so the user can change the pre-filled fields first.
+            identity = decks.commander_identity(g.db, target["id"])
+            if identity:
+                f.colors, f.color_mode, f.color_field = identity, "atmost", "identity"
+            f.format = target["format"] if target["format"] in queries.FORMATS else ""
+            prefilled = f.active()
+        cards, total = queries.search(g.db, f, _uid()) if searched else ([], 0)
         selected = (f"deck:{target['id']}" if target
                     else session.get("add_target") or f"loc:{session.get('last_location')}")
         return render_template("add.html", f=f, cards=cards, total=total, target=target,
+                               searched=searched, prefilled=prefilled,
+                               in_deck=decks.card_counts(g.db, target["id"]) if target else {},
                                page_size=queries.SEARCH_PAGE, locs=_manual_locations(g.db),
                                my_decks=decks.list_all(g.db, _uid()), selected=selected)
 
@@ -861,6 +876,7 @@ def _register_routes(app: Flask) -> None:
             abort(404)
         if loc["owner_id"] != _uid():
             return _render_shared(loc)
+        session["last_deck"] = deck_id  # card pages offer this deck first
         ctx = _deck_context(deck)
         return render_template(
             "deck.html", **ctx, loc=loc, readonly=False,
@@ -1230,7 +1246,7 @@ def _register_routes(app: Flask) -> None:
         elif default and default.printing_id == got_printing:
             got_finish = default.finish
         else:
-            got_finish = importer._default_finish(next(p for p in printings if p["scryfall_id"] == got_printing))
+            got_finish = importer.default_finish(next(p for p in printings if p["scryfall_id"] == got_printing))
         return render_template(
             "wish.html", w=wishlist.lines(conn, _uid(), wish_id)[0], printings=printings,
             got_printing=got_printing, got_finish=got_finish, locs=_manual_locations(conn),

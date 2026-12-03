@@ -123,6 +123,7 @@ h3 { font: bold 13px Verdana, sans-serif; margin: 10px 0 4px; }
   table.grid { font-size: 12px; display: block; max-width: 100%; overflow-x: auto; }
   /* Row forms stay on one line (the table scrolls sideways) instead of making rows very tall. */
   table.grid td.act, table.grid td.mono { white-space: nowrap; }
+  table.grid td.act input[type=number] { width: 3em; }
   table.grid td.act form.inline + form.inline { margin-left: 4px; }
   textarea { width: 100%; }
   table.kv { width: 100%; table-layout: fixed; }

@@ -1,5 +1,5 @@
 import pytest
-from conftest import ALICE, BOLT, PASSWORD, SOL_C21, SOL_CMM, SOL_ORACLE, login_as
+from conftest import ALICE, BOLT, DELVER, PASSWORD, SOL_C21, SOL_CMM, SOL_ORACLE, login_as
 
 from franticsearch import decks, ledger, locations
 from franticsearch.app import create_app, safe_next
@@ -353,3 +353,35 @@ def test_ux_020(client, conn):
     assert page.index('id="bulk"') < page.index('class="grid locstock"')    # bulk move above the list
     assert "<details><summary>Move, count, remove" in page
     assert 'alt="2"' in mana_symbols("{2}{U}") and 'alt="blue"' in mana_symbols("{U}")
+
+
+def test_search_from_a_deck(client, conn):
+    deck_id = decks.create(conn, "Delver EDH", "commander", owner=ALICE)
+    decks.add_slot(conn, deck_id, StockKey(DELVER), "commander", 1)
+    decks.add_slot(conn, deck_id, StockKey(SOL_CMM), "main", 1)
+    # fresh from the deck: the form is pre-filled (commander identity, format), nothing searched yet
+    page = client.get(f"/add?deck={deck_id}").data
+    assert b'value="U" checked' in page and b'value="W" checked' not in page
+    assert b'<option value="atmost" selected' in page and b'<option value="identity" selected' in page
+    assert b"<option selected>commander</option>" in page and b"Pre-filled for this deck" in page
+    assert b'name="pick"' not in page
+    # a search from there marks what the deck already has
+    page = client.get(f"/add?deck={deck_id}&q=sol").data
+    assert b"<th>In deck</th>" in page and b"Pre-filled" not in page
+    row = page.split(b">Sol Ring<")[1].split(b"</tr>")[0]
+    assert b'<td class="num">1</td>' in row
+    # no commander, no format: nothing to pre-fill
+    plain = decks.create(conn, "Pile", owner=ALICE)
+    assert b"Pre-filled" not in client.get(f"/add?deck={plain}").data
+    assert b"In deck" not in client.get("/add?q=sol").data
+
+
+def test_card_page_defaults(client, conn):
+    first = decks.create(conn, "Aaa", owner=ALICE)
+    second = decks.create(conn, "Zzz", owner=ALICE)
+    page = client.get(f"/card/{SOL_ORACLE}").data
+    assert f'<option value="{SOL_CMM}" selected'.encode() in page   # newest regular printing
+    assert b"<option selected>nonfoil</option>" in page
+    assert f'<option value="{first}" selected'.encode() not in page
+    client.get(f"/decks/{second}")                                   # the deck last looked at
+    assert f'<option value="{second}" selected'.encode() in client.get(f"/card/{SOL_ORACLE}").data

@@ -8,6 +8,7 @@ pull/return lists are in ``deckplan``.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
 from .db import transaction
@@ -198,6 +199,26 @@ def commander_names(conn: sqlite3.Connection, deck_id: int) -> list[str]:
     return [r[0] for r in conn.execute(
         "SELECT p.name FROM deck_slots ds JOIN printings p ON p.scryfall_id = ds.printing_id"
         " WHERE ds.deck_id = ? AND ds.board = 'commander' ORDER BY p.name", (deck_id,))]
+
+
+def commander_identity(conn: sqlite3.Connection, deck_id: int) -> str | None:
+    """The commanders' combined colour identity as WUBRG letters ("C" if colourless),
+    or None when the deck has no commander."""
+    rows = conn.execute(
+        "SELECT p.color_identity FROM deck_slots ds JOIN printings p ON p.scryfall_id = ds.printing_id"
+        " WHERE ds.deck_id = ? AND ds.board = 'commander'", (deck_id,)).fetchall()
+    if not rows:
+        return None
+    identity = set().union(*(json.loads(r[0] or "[]") for r in rows))
+    return "".join(c for c in "WUBRG" if c in identity) or "C"
+
+
+def card_counts(conn: sqlite3.Connection, deck_id: int) -> dict[str, int]:
+    """Wanted copies per card (any printing, all boards): the search page's "In deck"."""
+    return dict(conn.execute(
+        "SELECT COALESCE(p.oracle_id, p.scryfall_id), SUM(ds.qty_wanted) FROM deck_slots ds"
+        " JOIN printings p ON p.scryfall_id = ds.printing_id WHERE ds.deck_id = ?"
+        " GROUP BY 1", (deck_id,)).fetchall())
 
 
 def get(conn: sqlite3.Connection, deck_id: int) -> sqlite3.Row | None:

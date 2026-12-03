@@ -256,3 +256,15 @@ def test_duplicate_import_race_is_reported_not_crashed(conn, monkeypatch):
     assert [d["name"] for d in decks.list_all(conn, ALICE)] == ["D"]   # E rolled back
     assert ledger.qty_at(conn, loc, StockKey(SOL_C21)) == 1
     assert ledger.check(conn) == []
+
+
+def test_default_printing_skips_masterpieces_and_extras():
+    def p(set_code, cn, set_type="expansion", finishes='["nonfoil", "foil"]', released="2021-11-19"):
+        return {"layout": "normal", "set_type": set_type, "digital": 0, "released_at": released,
+                "lang": "en", "set_code": set_code, "promo": 0, "finishes": finishes,
+                "collector_number": cn}
+    main, extra = p("vow", "38"), p("vow", "331")
+    mul = p("mul", "137", "masterpiece", '["foil"]', "2023-04-21")
+    foil_only = p("xyz", "5", finishes='["foil"]', released="2022-01-01")
+    best = max([extra, mul, foil_only, main], key=lambda x: importer._preference(x, "2026-01-01"))
+    assert best is main

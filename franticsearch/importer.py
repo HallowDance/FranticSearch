@@ -203,7 +203,7 @@ def parse_collection_csv(data: bytes) -> list[Line]:
 _ODD_LAYOUTS = ("token", "double_faced_token", "emblem", "art_series", "vanguard", "planar", "scheme")
 _ODD_SET_TYPES = ("token", "memorabilia", "minigame", "alchemy", "treasure_chest")
 # Real paper cards, but rarely what a deck list means (Secret Lair, joke sets, The List).
-_SPECIAL_SET_TYPES = ("box", "funny", "promo")
+_SPECIAL_SET_TYPES = ("box", "funny", "promo", "masterpiece")
 _SPECIAL_SETS = ("plst", "sld")
 
 
@@ -231,11 +231,18 @@ def _preference(p: sqlite3.Row, today: str) -> tuple:
         p["lang"] == "en",
         (p["set_type"] or "") not in _SPECIAL_SET_TYPES and p["set_code"] not in _SPECIAL_SETS,
         not p["promo"],
+        "nonfoil" in json.loads(p["finishes"] or "[]"),   # foil-only = a showcase or special version
         p["released_at"] or "",
+        -_collector_int(p["collector_number"]),          # same set: the main version, not the extras
     )
 
 
-def _default_finish(p: sqlite3.Row) -> str:
+def _collector_int(cn: str | None) -> int:
+    digits = re.match(r"\d+", cn or "")
+    return int(digits.group()) if digits else 1_000_000
+
+
+def default_finish(p: sqlite3.Row) -> str:
     finishes = json.loads(p["finishes"])
     return "nonfoil" if "nonfoil" in finishes or not finishes else finishes[0]
 
@@ -266,7 +273,7 @@ def default_key(
         return StockKey(owned["printing_id"], owned["finish"], owned["condition"], owned["lang"])
     today = date.today().isoformat()
     best = max(candidates, key=lambda p: _preference(p, today))
-    return StockKey(best["scryfall_id"], finish or _default_finish(best))
+    return StockKey(best["scryfall_id"], finish or default_finish(best))
 
 
 def resolve(
@@ -302,7 +309,7 @@ def resolve(
             return None, "no set given"
     if p is None:
         return None, f"no printing {line.set_code.upper()} #{line.collector_number}"
-    finish = line.finish or _default_finish(p)
+    finish = line.finish or default_finish(p)
     if finish not in json.loads(p["finishes"]):
         return None, f"{p['name']} ({p['set_code'].upper()} #{p['collector_number']}) has no {finish} version"
     return StockKey(p["scryfall_id"], finish, line.condition, line.lang), ""
