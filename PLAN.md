@@ -233,7 +233,7 @@ systemctl --user start franticsearch
 
 - Scryfall's bulk file carries daily prices; the sync stores them in their own table `prices` (migration 010: `eur`, `eur_foil`, `usd`, `usd_foil`, `usd_etched` per printing), so daily price changes don't rewrite the printings' FTS entries. Same change guard as printings. Migration 010 clears `scryfall_updated_at`, so the next sync fills prices right away. User-data backups keep only the prices of the printings they keep.
 - Shown in **EUR (Cardmarket trend)** only, no conversion and no USD fallback; a missing price shows nothing and is counted as "+ N without a price", never as 0. Etched copies use the foil price (Cardmarket sells etched cards as foils).
-- Where (`prices.py`): Overview (collection value), a location page (its value), a card page (the shown printing, nonfoil and foil), a deck's Stats (the list's printings, and what isn't in the deck yet), the buy list (each + total) and the wishlist (each + total; a line for any printing uses the cheapest paper printing).
+- Where (`prices.py`): Overview (collection value), a location page (its value), a card page (the shown printing, nonfoil and foil), a deck's Stats (the list's printings, and what isn't in the deck yet; with proxies, both the value without them and as if they were real), the buy list (each + total) and the wishlist (each + total; a line for any printing uses the cheapest paper printing).
 - Not done: price history, sorting by price, USD as an option, buy-list totals per deck.
 
 ## Users & sharing (phase 2b)

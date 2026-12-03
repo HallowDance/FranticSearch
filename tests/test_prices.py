@@ -55,3 +55,15 @@ def test_values_on_pages(client, conn):
     wishlist.add(conn, SOL_ORACLE, 1, SOL_CMM, "foil", owner=ALICE)
     page = client.get("/wishlist").text
     assert "About €11.00" in page and '<td class="num">€1.00</td>' in page and '<td class="num">€9.00</td>' in page
+
+
+def test_deck_value_with_and_without_proxies(client, conn):
+    _sync_prices(conn, **{SOL_C21: {"eur": "1.00"}, BOLT: {"eur": "2.00"}})
+    deck = decks.create(conn, "Mixed", owner=ALICE)
+    decks.add_slot(conn, deck, StockKey(SOL_C21), "main", 3, proxy=1)
+    decks.add_slot(conn, deck, StockKey(BOLT), "main", 2, proxy=2)
+    page = client.get(f"/decks/{deck}").text
+    assert "€2.00 without the 3 proxies, €7.00 if they were real" in page
+    plain = decks.create(conn, "Plain", owner=ALICE)
+    decks.add_slot(conn, plain, StockKey(BOLT), "main", 1)
+    assert "without the" not in client.get(f"/decks/{plain}").text

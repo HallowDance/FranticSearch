@@ -124,7 +124,7 @@
 {% for c, n in stats.colours.items() if n %}{{ ('{' ~ c ~ '}')|mana }} {{ n }}{{ ' ' }}{% endfor %}
 &middot; {% for b in BOARDS if stats.counts[b] %}{{ BOARD_NAMES[b] }} {{ stats.counts[b] }}{{ ', ' if not loop.last }}{% endfor %}</p>
 {% endif %}
-{% if value and value[0] %}<p>Value <span class="muted">(Cardmarket, the list's printings)</span>: {{ m.value(value) }}{% if short_value[0] %} &middot; still short: {{ m.value(short_value) }}{% endif %}</p>{% endif %}
+{% if value and value[0] %}<p>Value <span class="muted">(Cardmarket, the list's printings)</span>: {% if n_proxies %}{{ m.value(real_value) }} without the {{ n_proxies }} prox{{ 'y' if n_proxies == 1 else 'ies' }}, {{ m.value(value) }} if they were real{% else %}{{ m.value(value) }}{% endif %}{% if short_value[0] %} &middot; still short: {{ m.value(short_value) }}{% endif %}</p>{% endif %}
 {% endif %}
 {% if not readonly %}
 <h2 id="contents">Physically in the deck ({{ contents|sum(attribute='qty') }})</h2>

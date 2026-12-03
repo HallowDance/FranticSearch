@@ -320,6 +320,14 @@ def _my_wish(wish_id: int) -> sqlite3.Row:
     return w
 
 
+def _deck_values(conn: sqlite3.Connection, slots: list) -> dict:
+    """The deck list's value with proxies counted as real cards and without them (only
+    real copies), each as (value, copies without a price)."""
+    lines = [{**l, "real": l["qty_wanted"] - l["qty_proxy"]} for l in prices.for_lines(conn, slots)]
+    return {"value": prices.total(lines, qty="qty_wanted"), "real_value": prices.total(lines, qty="real"),
+            "n_proxies": sum(l["qty_proxy"] for l in lines)}
+
+
 def _deck_context(deck: sqlite3.Row, readonly: bool = False) -> dict:
     """Slots filtered, grouped and sorted for the deck page (owner and shared views).
     Filters only narrow the card list: ``st`` and the curve cover the whole deck."""
@@ -888,7 +896,7 @@ def _register_routes(app: Flask) -> None:
             paste=session.pop("paste") if (session.get("paste") or {}).get("deck") == deck_id else None,
             status=deckplan.status(ctx["st"]),
             stats=deckplan.analysis(ctx["st"], deck),
-            value=prices.total(prices.for_lines(conn, ctx["slots"]), qty="qty_wanted"),
+            **_deck_values(conn, ctx["slots"]),
             short_value=prices.total(prices.for_lines(conn, [s for s in ctx["slots"] if s["short"]]), qty="short"),
             contents=deckplan.deck_stock(conn, deck["location_id"]),
             history=queries.history(conn, _uid(), location_id=deck["location_id"])[:20],
