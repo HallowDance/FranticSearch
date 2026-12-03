@@ -1,9 +1,10 @@
-{% extends "base.html" %}{% block title %}Overview{% endblock %}
+{% extends "base.html" %}{% import "macros.html" as m with context %}{% block title %}Overview{% endblock %}
 {% block body %}
 <h1>Overview</h1>
 <table class="grid kv">
 <tr><th>Copies owned</th><td class="num">{{ totals.copies }}</td></tr>
 <tr><th>Distinct cards</th><td class="num">{{ totals.cards }}</td></tr>
+{% if value[0] %}<tr><th>Value <span class="muted">(Cardmarket)</span></th><td class="num">{{ m.value(value) }}</td></tr>{% endif %}
 <tr><th>Locations (not decks)</th><td class="num">{{ totals.locations }}</td></tr>
 <tr><th>Printings in cache</th><td class="num">{{ totals.printings }}</td></tr>
 <tr><th>Scryfall sync</th><td>{{ sync_status }}{% if last_sync_at %} <span class="muted">(last {{ last_sync_at|when }})</span>{% endif %} &middot; <a href="{{ url_for('system') }}">details</a></td></tr>

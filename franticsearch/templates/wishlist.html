@@ -12,18 +12,19 @@
 Add cards from a card's page or paste a list below; <i>got it</i> adds the copies to your collection and takes them off the list.</p>
 {% endif %}
 {% if lines %}
-<p><b>{{ lines|sum(attribute='qty') }}</b> card{{ '' if lines|sum(attribute='qty') == 1 else 's' }}, {{ lines|length }} line{{ '' if lines|length == 1 else 's' }}.</p>
+<p><b>{{ lines|sum(attribute='qty') }}</b> card{{ '' if lines|sum(attribute='qty') == 1 else 's' }}, {{ lines|length }} line{{ '' if lines|length == 1 else 's' }}.{% if value[0] %} About {{ m.value(value) }} <span class="muted">(Cardmarket; cheapest printing where any will do)</span>.{% endif %}</p>
 {{ m.view_switch() }}
 {% if view == 'images' %}
 <div class="cardgrid">{% for l in lines %}{{ m.card_tile(card_href(l)|trim, l.name, l.image, l.qty, l.name if not l.set_code else l.set_code|upper ~ ' #' ~ l.collector_number ~ (' ' ~ l.finish if l.finish else '')) }}{% endfor %}</div>
 {% else %}
 <table class="grid">
 {% set notes = lines|selectattr('note')|list %}
-<tr><th>Qty</th><th>Card</th><th>Printing</th>{% if not readonly %}<th title="matching copies you already have, decks included">Have</th>{% endif %}{% if notes %}<th>Note</th>{% endif %}{% if not readonly %}<th><span class="vh">Got it</span></th>{% endif %}</tr>
+<tr><th>Qty</th><th>Card</th><th>Printing</th><th>Each</th>{% if not readonly %}<th title="matching copies you already have, decks included">Have</th>{% endif %}{% if notes %}<th>Note</th>{% endif %}{% if not readonly %}<th><span class="vh">Got it</span></th>{% endif %}</tr>
 {% for l in lines %}
 <tr><td class="num">{{ l.qty }}</td>
 <td>{{ m.card_link((url_for('card', card_key=l.card_key, printing=l.printing_id) if not anonymous else none), l.name, l.image) }}</td>
 <td>{{ printing(l) }}</td>
+<td class="num">{{ l.price|eur }}</td>
 {% if not readonly %}<td class="num">{{ l.owned or '' }}</td>{% endif %}
 {% if notes %}<td>{{ l.note }}</td>{% endif %}
 {% if not readonly %}<td><a href="{{ url_for('wishlist_line', wish_id=l.id) }}" title="got it, edit or remove">Got it<span class="vh">: {{ l.name }}</span></a></td>{% endif %}</tr>

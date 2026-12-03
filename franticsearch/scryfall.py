@@ -57,6 +57,18 @@ _UPSERT_SQL = (
     + f" IS NOT ({', '.join(f'excluded.{c}' for c in _COLUMNS[1:])})"
 )
 
+# Prices live in their own table (migration 010): they change daily, printings rarely.
+_PRICE_COLUMNS = ("eur", "eur_foil", "usd", "usd_foil", "usd_etched")
+_PRICE_UPSERT_SQL = (
+    f"INSERT INTO prices(printing_id, {', '.join(_PRICE_COLUMNS)})"
+    f" VALUES (?, {', '.join('?' * len(_PRICE_COLUMNS))})"
+    f" ON CONFLICT(printing_id) DO UPDATE SET "
+    + ", ".join(f"{c} = excluded.{c}" for c in _PRICE_COLUMNS)
+    + f" WHERE ({', '.join(f'prices.{c}' for c in _PRICE_COLUMNS)})"
+    + f" IS NOT ({', '.join(f'excluded.{c}' for c in _PRICE_COLUMNS)})"
+)
+
+
 class SyncFailed(RuntimeError):
     """A sync failed; the cause is chained, logged and recorded in ``meta``."""
 
@@ -116,6 +128,18 @@ def card_to_row(card: dict) -> tuple:
     )
 
 
+def price_row(card: dict) -> tuple:
+    """One card's ``prices`` row: (printing id, eur, eur_foil, usd, usd_foil, usd_etched)."""
+    prices = card.get("prices") or {}
+
+    def num(v: Any) -> float | None:
+        try:
+            return float(v) if v is not None else None
+        except (TypeError, ValueError):
+            return None
+    return (card["id"], *(num(prices.get(c)) for c in _PRICE_COLUMNS))
+
+
 def _batched(items: Iterable[Any], n: int) -> Iterable[list[Any]]:
     batch: list[Any] = []
     for item in items:
@@ -147,9 +171,11 @@ def import_stream(
     """Stream a Scryfall bulk file into ``printings``. Returns cards processed."""
     total = 0
     for batch in _batched(_iter_cards(fp), BATCH_SIZE):
-        rows = [card_to_row(c) for c in batch if c.get("object") == "card"]
+        cards = [c for c in batch if c.get("object") == "card"]
+        rows = [card_to_row(c) for c in cards]
         with transaction(conn):
             conn.executemany(_UPSERT_SQL, rows)
+            conn.executemany(_PRICE_UPSERT_SQL, [price_row(c) for c in cards])
         total += len(rows)
         if progress:
             progress(total)
