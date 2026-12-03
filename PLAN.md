@@ -80,7 +80,7 @@ Decks are built here, so the editor is a first-class screen:
 - Slot editing: qty, board, finish, proxy qty; change printing (triggers return + pull).
 - Live deck panel: per-slot status (in deck / short / proxy), counts per board, mana curve, color breakdown, format legality and commander color-identity warnings.
 - Paste a decklist (Moxfield/MTGA text) into an existing deck as a bulk add.
-- Later: Scryfall query syntax subset (`t:`, `o:`, `c<=`, `mv=` …) on top of the structured filters.
+- Scryfall query syntax subset in the name box, on top of the structured filters (built 2026-12-03, below).
 
 Card search as built (phase 3, 2026-10-18):
 - The Add-cards page became **Search** (`/add`; the nav box's `?go=1` still jumps to an exact name match).
@@ -99,7 +99,14 @@ Card search as built (phase 3, 2026-10-18):
 - Left out by default: digital-only printings, art-series cards, and tokens/emblems unless the type includes "token".
 - `queries.CardSearch` / `queries.search` build one SQL query. Owned/free counts come from a per-user join on `stock`. Real data: 5–410 ms per page.
 
-Search from a deck (decided 2026-12-03):
+Query syntax (built 2026-12-03): the Name box also takes a Scryfall-style subset, parsed by `queries.parse_syntax`. Each token is one more filter ANDed with the form fields; the form isn't rewritten, so deleting a token from the box drops its filter.
+- `t:` / `type:`, `o:` / `oracle:` (quotes for phrases), `s:` / `e:` set, `f:` / `legal:` format, `name:`
+- `c:` (= including) and `id:` / `ci:` (= at most, like Scryfall) with `: = <= >=`; values are WUBRGC letters, colour names, guilds, shards and wedges
+- `mv` / `cmc` with `: = < <= > >= !=`
+- `-` in front excludes (`-t:land`); unknown keys and bad values are listed as "Ignored", never silently dropped
+- Not supported (for now): `or`, parentheses, `is:`, `r:`, `pow`/`tou`, prices. The nav box doesn't jump to a card for a syntax query.
+- Scryfall query syntax subset in the name box, on top of the structured filters (built 2026-12-03, below).
+
 - Opening Search from a deck (`/add?deck=<id>` and nothing else) pre-fills the form: the commanders' colour identity as *at most* + *colour identity* (colourless commander = colourless), and *legal in* the deck's format. It doesn't search until submitted, so the pre-filled fields can be changed first; a deck without commander or format pre-fills nothing.
 - With a deck target, results get an **In deck** column (wanted copies of that card, any printing, all boards). On phones it replaces Owned; the Printings column is hidden on phones.
 - Card pages offer the deck last opened (or added to) first.
@@ -341,7 +348,6 @@ A code review focused on scalability, with a staged infrastructure guide and a p
 **CI/CD waits for the first proper release** (decided 2026-10-21): once the prototype is finished, set up CI (tests and lint on every PR) and a deploy flow (tagged releases, a separate live checkout; docs/SCALING.md § O6–O8). Until then, deploys stay manual: merge, then restart.
 
 Features (from "later"):
-- **Scryfall query syntax** subset (`t:`, `o:`, `c<=`, `mv=` …) in the Search box, on top of the structured filters (§ 5).
 - **Trades between users**: a confirmed two-sided move with a `trade` reason pair in both ledgers (§ Users & sharing). Needs a migration (reason CHECK constraint).
 - **Prices** (Scryfall bulk data has them) for the collection and the buy list.
 - Card scanning stays out of scope.
