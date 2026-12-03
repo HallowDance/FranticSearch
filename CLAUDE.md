@@ -95,15 +95,15 @@ Keep domain logic framework-free (unit-testable) and the Flask layer thin.
   - The service runs whatever is checked out in the repo, so the live site serves the current branch.
   - Lingering is off: the services start at login and stop at logout (`loginctl enable-linger` would keep them running without a session). They're down while the laptop sleeps; autossh reconnects after wake.
   - A 502 on the public URL means one of them is down: `systemctl --user status franticsearch franticsearch-tunnel`.
-- **Live DB**: `data/franticsearch.db` (gitignored, ~240 MB, nearly all of it the card cache), schema 9. Old manual backup from before migration 005: `data/franticsearch.db.bak-pre-2b-20261018`.
+- **Live DB**: `data/franticsearch.db` (gitignored, ~240 MB, nearly all of it the card cache), schema 10 (since 2026-12-04; pre-migration backup `data/backups/franticsearch-20261204-001409.db.gz`). Old manual backup from before migration 005: `data/franticsearch.db.bak-pre-2b-20261018`.
 - **Backups**: `franticsearch-backup.timer` runs `python -m franticsearch backup` nightly at 03:30 (catches up after sleep) into `data/backups/` (gitignored), keeping 14 (~57 MB each). The System page lists them. Check with `systemctl --user list-timers franticsearch-backup.timer`. Full backups are local only (off-machine copies are the small user-data ones, below). First (manual) backup: 2026-10-19; the first timer run was due the night of 2026-10-20.
   - **To restore**: `systemctl --user stop franticsearch`, then `python -m franticsearch restore data/backups/<file>.db.gz` (saves the current DB as `<db>.pre-restore-<ts>`, migrates, runs the ledger check), then `systemctl --user start franticsearch`.
 - **Off-machine backups** (since 2026-10-27, PLAN.md § Off-machine backups): `franticsearch-offsite.timer` (03:50, `Persistent=true`) makes a user-data backup (~0.4 MB, no card cache; local copies in `data/backups/user-data/`), encrypts it with gpg to `~/.config/franticsearch/backup-key.asc` (public key only; the private key is kept off the laptop by the user) and rsyncs it to `theorycorner.com:franticsearch-backups`, keeping 30. Check with `systemctl --user status franticsearch-offsite` / `journalctl --user -u franticsearch-offsite`. Restoring one needs the private key, then `restore` + `sync` (steps in PLAN.md).
 - **Git**: `origin` is SSH (`git@github.com:HallowDance/FranticSearch.git`); `gh` is logged in as HallowDance.
 
-## Status (2026-11-29)
+## Status (2026-12-04)
 
-- **All six phases are shipped**, PRs #1–#36 merged to `main`. Still a prototype:
+- **All six phases are shipped**, PRs #1–#40 merged to `main`. Still a prototype:
   - #1 phase 1 + Scryfall JSONL sync fix · #2 phase 2 import · #3 reverse-proxy support
   - #4 UI improvements (quick add, paste, move ticked, undo, nav search, sorting, deck groups, mana symbols, image view)
   - #5 plan · #6 phase 2b users & sharing · #7 location filters · #8 phase 3 card search · #9 docs handoff
@@ -118,8 +118,9 @@ Keep domain logic framework-free (unit-testable) and the Flask layer thin.
   - #30 deck edit mode (-1 / +1 / Remove, Put it back) · #31 deck tags (migration 008) · #32 deck page switch line + two columns on desktop · #33 deck status line
   - #34 wishlist (migration 009; separate from the buy list, got it, sharing; PLAN.md § Wishlist)
   - #35 search: add ticked results to a location or deck · #36 security audit (CSP + headers, password change ends other sessions, private backups) and accessibility pass (WCAG 2.2 AA)
+  - #37 0.2.0 UX polish + changelog · #38 search from a deck (pre-filled commander identity + format, In deck column), card-page defaults, better default printing (skips masterpiece sets / showcase extras) · #39 Scryfall-style query syntax in the search box · #40 prices (migration 010, EUR via Scryfall; PLAN.md § Prices)
   - Straight to `main` since 2026-10-26 (minor edits): image view one card per line on phones; versioned `style.css` URL (`?v=<mtime>`) so phones pick up CSS changes
-- 172 tests pass.
-- Verified on real data: Scryfall sync (118,893 printings); Moxfield deck text, both exports (100/100); Moxfield collection CSV (337 rows, 0 unresolved, in "Rares Binder"); phase 4–6 pages via read-only GETs; mark as built (old pull version, then the new acquire version: Millicent 100 short → complete) and restore on copies of the live DB; phone layout via headless Chromium at 390 px; wishlist paste, exports and pages on a copy of the live DB (live migrated to schema 9 on 2026-10-27).
+- 180 tests pass.
+- Verified on real data: Scryfall sync (118,893 printings); Moxfield deck text, both exports (100/100); Moxfield collection CSV (337 rows, 0 unresolved, in "Rares Binder"); phase 4–6 pages via read-only GETs; mark as built (old pull version, then the new acquire version: Millicent 100 short → complete) and restore on copies of the live DB; phone layout via headless Chromium at 390 px; wishlist paste, exports and pages on a copy of the live DB (live migrated to schema 9 on 2026-10-27); #38–#40 on a copy of the live DB (Sarek deck pre-fill, query syntax = same 5,322 results as the form, prices after a real sync: 120,278 printings, 90,468 with EUR); live migrated to schema 10 and synced on 2026-12-04.
 - **Unverified**: `docker compose up --build` itself (no container runtime on the dev machine).
-- **Next**: nothing in progress. Candidates: `docs/SCALING.md` § Prioritised backlog (Stage 1: timers, Secure cookie, separate live checkout; Stage 3: FOSS packaging, licence) and PLAN.md § What's next (Scryfall query syntax, trades, prices). **CI/CD waits for the first proper release.** Ask the user which.
+- **Next**: nothing in progress. Candidates: `docs/SCALING.md` § Prioritised backlog (Stage 1: timers, Secure cookie, separate live checkout; Stage 3: FOSS packaging, licence) and PLAN.md § What's next (trades between users; prices follow-ups: history, sort by price). **CI/CD waits for the first proper release.** Ask the user which.
