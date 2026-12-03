@@ -10,6 +10,7 @@
 <tr><th>Cost</th><td class="cost">{{ shown.mana_cost|mana if shown.mana_cost else '-' }}</td></tr>
 <tr><th>Type</th><td>{{ shown.type_line or '' }}</td></tr>
 <tr><th>Text</th><td class="oracle">{{ shown.oracle_text|mana }}</td></tr>
+{% set p_n, p_f = price[(shown.scryfall_id, 'nonfoil')], price[(shown.scryfall_id, 'foil')] %}{% if p_n is not none or p_f is not none %}<tr><th>Price</th><td>{% if p_n is not none %}{{ p_n|eur }}{% endif %}{% if p_n is not none and p_f is not none %} &middot; {% endif %}{% if p_f is not none %}foil {{ p_f|eur }}{% endif %} <span class="muted">({{ shown.set_code|upper }} #{{ shown.collector_number }}, Cardmarket via Scryfall)</span></td></tr>{% endif %}
 </table>
 
 <h2>Your copies</h2>

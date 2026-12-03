@@ -20,8 +20,8 @@ from markupsafe import Markup, escape
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import (
-    __version__, backup, db, deckplan, decks, exports, importer, ledger, locations, queries, scryfall, users,
-    wishlist,
+    __version__, backup, db, deckplan, decks, exports, importer, ledger, locations, prices, queries, scryfall,
+    users, wishlist,
 )
 from .ledger import CONDITION_NAMES, CONDITIONS, FINISHES, LANGUAGES, LedgerError, StockKey
 
@@ -162,6 +162,8 @@ def create_app(config: dict | None = None) -> Flask:
     def _when(value: str | None) -> str:
         """An ISO timestamp as ``2026-11-28 20:31 UTC`` (timestamps are stored in UTC)."""
         return f"{value[:16].replace('T', ' ')} UTC" if value else ""
+
+    app.add_template_filter(prices.euros, "eur")
 
     @app.template_filter("mana")
     def _mana(text: str | None) -> Markup:
@@ -406,6 +408,7 @@ def _register_routes(app: Flask) -> None:
         return render_template(
             "index.html",
             totals=queries.totals(conn, _uid()),
+            value=prices.stock_value(conn, _uid()),
             locs=locations.list_all(conn, _uid()),
             decks=[(d, deckplan.status(deckplan.state(conn, d))) for d in decks.list_all(conn, _uid())],
             sync_status=db.get_meta(conn, "sync_status", "never run"),
@@ -442,6 +445,7 @@ def _register_routes(app: Flask) -> None:
         return render_template(
             "card.html", printings=printings, stock=stock, shown=shown,
             finish=importer.default_finish(shown),
+            price=prices.of(conn, [(shown["scryfall_id"], "nonfoil"), (shown["scryfall_id"], "foil")]),
             card_key=card_key, locs=_manual_locations(conn),
             history=queries.history(conn, _uid(), card_key=card_key)[:20],
             others=queries.shared_stock(conn, card_key, _uid()),
@@ -653,7 +657,7 @@ def _register_routes(app: Flask) -> None:
         return render_template(
             "location.html", loc=loc, **_filtered_stock(location_id),
             tick_all=request.args.get("all") == "1",
-            paste=paste,
+            paste=paste, value=prices.stock_value(conn, _uid(), location_id),
             locs=_manual_locations(conn), has_history=locations.has_history(conn, location_id),
             history=queries.history(conn, _uid(), location_id=location_id)[:20],
         )
@@ -884,6 +888,8 @@ def _register_routes(app: Flask) -> None:
             paste=session.pop("paste") if (session.get("paste") or {}).get("deck") == deck_id else None,
             status=deckplan.status(ctx["st"]),
             stats=deckplan.analysis(ctx["st"], deck),
+            value=prices.total(prices.for_lines(conn, ctx["slots"]), qty="qty_wanted"),
+            short_value=prices.total(prices.for_lines(conn, [s for s in ctx["slots"] if s["short"]]), qty="short"),
             contents=deckplan.deck_stock(conn, deck["location_id"]),
             history=queries.history(conn, _uid(), location_id=deck["location_id"])[:20],
         )
@@ -1153,7 +1159,7 @@ def _register_routes(app: Flask) -> None:
         return fmt
 
     def _buy_lines() -> list[dict]:
-        lines = deckplan.buy_list(g.db, _uid())
+        lines = prices.for_lines(g.db, deckplan.buy_list(g.db, _uid()))
         return [l for l in lines if not l["alt_free"]] if request.args.get("hide_alt") else lines
 
     @app.get("/buy")
@@ -1162,6 +1168,7 @@ def _register_routes(app: Flask) -> None:
         fmt = request.args.get("format", "moxfield")
         fmt = fmt if fmt in exports.FORMATS else "moxfield"
         return render_template("buy.html", lines=lines, fmt=fmt, text=exports.render(lines, fmt),
+                               value=prices.total(lines),
                                hide_alt=bool(request.args.get("hide_alt")))
 
     @app.get("/buy/export")
@@ -1192,12 +1199,13 @@ def _register_routes(app: Flask) -> None:
     # ---- wishlist (separate from decks and the buy list)
 
     def _wishlist_page(owner: int, readonly: bool = False, anonymous: bool = False):
-        lines = wishlist.lines(g.db, owner)
+        lines = prices.for_lines(g.db, wishlist.lines(g.db, owner))
         fmt = request.args.get("format", "moxfield")
         fmt = fmt if fmt in exports.FORMATS else "moxfield"
         return render_template(
             "wishlist.html", lines=lines, fmt=fmt, text="" if readonly else exports.render(lines, fmt), readonly=readonly,
             anonymous=anonymous, owner=users.get(g.db, owner), share=wishlist.settings(g.db, owner),
+            value=prices.total(lines),
         )
 
     @app.get("/wishlist")

@@ -11,18 +11,20 @@
 </form>
 {% if lines %}
 <h2>{{ lines|sum(attribute='qty') }} cards to buy</h2>
+{% if value[0] %}<p>About {{ m.value(value) }} <span class="muted">(Cardmarket trend for these printings)</span></p>{% endif %}
 <p>Copy as:
 {% for k, v in EXPORT_FORMATS.items() %}{% if k == fmt %}<b aria-current="true">[{{ v }}]</b>{% else %}<a href="{{ url_for('buy_list', format=k, hide_alt=1 if hide_alt else none) }}">{{ v }}</a>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}
 &middot; <a href="{{ url_for('buy_export', format=fmt, download=1, hide_alt=1 if hide_alt else none) }}">download</a></p>
 <textarea rows="8" cols="60" readonly aria-label="buy list as {{ EXPORT_FORMATS[fmt] }}">{{ text }}</textarea>
 <table class="grid">
-<tr><th>Qty</th><th>Card</th><th>Printing</th><th>For</th><th>Other printing free</th></tr>
+<tr><th>Qty</th><th>Card</th><th>Printing</th><th>Each</th><th>For</th><th class="opt">Other printing free</th></tr>
 {% for l in lines %}
 <tr><td class="num">{{ l.qty }}</td>
 <td>{{ m.card_link(url_for('card', card_key=l.card_key, printing=l.printing_id), l.name, l.image) }}</td>
 <td>{{ l.set_code|upper }} #{{ l.collector_number }} {{ m.key_tags({'finish': l.finish, 'condition': 'NM', 'lang': 'en'}) }}</td>
+<td class="num">{{ l.price|eur }}</td>
 <td>{% for id, name, n in l.decks %}<a href="{{ url_for('deck_view', deck_id=id) }}">{{ name }}</a>{% if n != l.qty %} ({{ n }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}</td>
-<td class="num">{% if l.alt_free %}<a href="{{ url_for('pull_all') }}">{{ l.alt_free }}</a>{% endif %}</td></tr>
+<td class="num opt">{% if l.alt_free %}<a href="{{ url_for('pull_all') }}">{{ l.alt_free }}</a>{% endif %}</td></tr>
 {% endfor %}
 </table>
 {% else %}<p>Nothing to buy: every deck is complete, pullable or proxied.</p>{% endif %}

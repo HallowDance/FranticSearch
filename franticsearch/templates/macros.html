@@ -1,5 +1,10 @@
 {# Shared bits: card links, stock key display, hidden key fields, per-row stock actions. #}
 {# A card link that shows the card image while hovered (CSS only; lazy, so it loads on first hover). #}
+{# "€12.30" for a (value, copies without a price) pair from prices.total / stock_value #}
+{% macro value(v) -%}
+{{ v[0]|eur }}{% if v[1] %} <span class="muted">(+ {{ v[1] }} without a price)</span>{% endif %}
+{%- endmacro %}
+
 {% macro card_link(href, text, image) -%}
 {# href none = no link (pages for visitors who aren't logged in); the hover image still works #}
 {% set inner %}{{ text }}{% if image %}<img class="peek" src="{{ image }}" alt="" loading="lazy">{% endif %}{% endset %}

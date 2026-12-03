@@ -67,6 +67,8 @@ def _strip_cards(path: Path) -> None:
     try:
         with conn:
             conn.execute(f"DELETE FROM printings WHERE NOT ({_KEEP_PRINTINGS})")
+            # plain sqlite3 connection: foreign keys (and so ON DELETE CASCADE) are off
+            conn.execute("DELETE FROM prices WHERE printing_id NOT IN (SELECT scryfall_id FROM printings)")
             conn.execute("INSERT INTO printings_fts(printings_fts) VALUES('rebuild')")
             conn.execute("DELETE FROM meta WHERE key IN ('scryfall_updated_at', 'last_sync_at')")
             conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('backup_kind', 'user-data')")

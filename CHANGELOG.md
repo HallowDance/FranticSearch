@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Search from a deck pre-fills the commander's colour identity and the deck's format, and
+  shows how many copies the deck already has (#38)
+- Card pages default to the printing adding would pick, and the deck you looked at last;
+  the default printing skips masterpiece sets and showcase extras (#38)
+- Search box: Scryfall-style syntax (`t:` `o:` `c:` `id:` `mv` `s:` `f:`, `-` to exclude) (#39)
+- Prices (EUR, Cardmarket via Scryfall): collection, location and deck values, card pages,
+  buy list and wishlist totals
+
 ## 0.2.0 (2026-11-29)
 
 - Search: tick results and add them to a location or deck in one go (#35)
