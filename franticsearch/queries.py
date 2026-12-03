@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 
 from . import cardtypes
 from .decks import FORMATS
@@ -318,6 +318,7 @@ SEARCH_PAGE = 50
 COLOR_FIELDS = {"colors": "colour", "identity": "colour identity"}
 COLOR_MODES = {"include": "including", "exact": "exactly", "atmost": "at most"}
 MV_OPS = {"=": "=", "<=": "≤", ">=": "≥"}
+_MV_SQL_OPS = (*MV_OPS, "<", ">", "!=")   # the query syntax also allows these
 SEARCH_SORTS = {
     "name": ("MIN(p.name) COLLATE NOCASE", "card_key"),
     "cost": ("MIN(p.cmc)", "MIN(p.name) COLLATE NOCASE"),
@@ -366,10 +367,25 @@ class CardSearch:
                     self.owned))
 
     def where(self, substring_names: bool = False) -> tuple[str, list]:
+        """SQL for the form fields AND the query syntax in the name box (``parse_syntax``)."""
+        name, extra, excluded, _ = parse_syntax(self.q)
         clauses = ["p.digital = 0", "p.layout <> 'art_series'"]
-        args: list = []
-        if "token" not in self.type.lower():
+        if not any("token" in f.type.lower() for f in (self, *extra)):
             clauses.append("p.layout NOT IN ('token', 'double_faced_token', 'emblem')")
+        args: list = []
+        for f in (replace(self, q=name), *extra):
+            c, a = f._clauses(substring_names)
+            clauses += c
+            args += a
+        for f in excluded:
+            c, a = f._clauses(False)
+            clauses.append(f"NOT ({' AND '.join(c)})")
+            args += a
+        return " AND ".join(clauses), args
+
+    def _clauses(self, substring_names: bool) -> tuple[list[str], list]:
+        clauses: list[str] = []
+        args: list = []
         match = _fts_words("oracle_text", self.text)
         if self.q and not substring_names:
             match += _fts_words("name", self.q)
@@ -394,7 +410,7 @@ class CardSearch:
         if self.mv:
             try:
                 mv = float(self.mv)
-                clauses.append(f"COALESCE(p.cmc, 0) {self.mv_op if self.mv_op in MV_OPS else '='} ?")
+                clauses.append(f"COALESCE(p.cmc, 0) {self.mv_op if self.mv_op in _MV_SQL_OPS else '='} ?")
                 args.append(mv)
             except ValueError:
                 pass
@@ -407,7 +423,98 @@ class CardSearch:
             clauses.append("o.owned > 0")
         elif self.owned == "free":
             clauses.append("o.free > 0")
-        return " AND ".join(clauses), args
+        return clauses, args
+
+
+# Scryfall-style query syntax in the search box (PLAN.md § 5): a subset, each token one more
+# filter on top of the form fields. Words without a key are name words.
+_TOKEN = re.compile(r'(-?)([a-z]+)(<=|>=|!=|[:=<>])("[^"]*"|\S+)', re.I)
+_TOKENS = re.compile(r'-?[a-z]+(?:<=|>=|!=|[:=<>])(?:"[^"]*"|\S+)|"[^"]*"|\S+', re.I)
+_COLOR_WORDS = {
+    "white": "W", "blue": "U", "black": "B", "red": "R", "green": "G", "colorless": "C", "colourless": "C",
+    "azorius": "WU", "dimir": "UB", "rakdos": "BR", "gruul": "RG", "selesnya": "GW",
+    "orzhov": "WB", "izzet": "UR", "golgari": "BG", "boros": "RW", "simic": "GU",
+    "bant": "GWU", "esper": "WUB", "grixis": "UBR", "jund": "BRG", "naya": "RGW",
+    "abzan": "WBG", "jeskai": "URW", "sultai": "BGU", "mardu": "RWB", "temur": "GUR",
+}
+_SYNTAX_KEYS = {
+    "t": "type", "type": "type", "o": "text", "oracle": "text",
+    "c": "colors", "color": "colors", "colour": "colors",
+    "id": "identity", "identity": "identity", "ci": "identity", "commander": "identity",
+    "mv": "mv", "cmc": "mv", "manavalue": "mv",
+    "s": "set", "set": "set", "e": "set", "edition": "set",
+    "f": "format", "format": "format", "legal": "format", "name": "name", "n": "name",
+}
+
+
+def _syntax_colors(value: str) -> str | None:
+    v = value.lower()
+    if v in _COLOR_WORDS:
+        return _COLOR_WORDS[v]
+    if v and set(v) <= set("wubrgc"):
+        letters = "".join(c for c in "WUBRG" if c.lower() in v)
+        return letters or "C"
+    return None
+
+
+def parse_syntax(text: str) -> tuple[str, list[CardSearch], list[CardSearch], list[str]]:
+    """Split the search box into (name words, one CardSearch per filter token, the same for
+    negated tokens like ``-t:land``, ignored tokens).
+
+    Supported: ``t:`` ``o:`` (quotes for phrases), ``c`` / ``id`` with ``: = <= >=`` and
+    WUBRGC letters or colour / guild / shard names, ``mv`` with ``: = < <= > >= !=``,
+    ``s:``, ``f:``, ``name:``, each negatable with ``-``. Other keys are ignored and reported.
+    """
+    names: list[str] = []
+    filters: list[CardSearch] = []
+    excluded: list[CardSearch] = []
+    ignored: list[str] = []
+    for tok in _TOKENS.findall(text):
+        m = _TOKEN.fullmatch(tok)
+        if not m:
+            names.append(tok.strip('"'))
+            continue
+        neg, key, op, value = m.groups()
+        field, value = _SYNTAX_KEYS.get(key.lower()), value.strip('"')
+        f = CardSearch()
+        if not field or not value or (neg and field == "name"):
+            ignored.append(tok)
+            continue
+        if field in ("type", "text", "set", "name") and op not in (":", "="):
+            ignored.append(tok)
+            continue
+        if field == "type":
+            f.type = value
+        elif field == "text":
+            f.text = value
+        elif field == "set":
+            f.set = value
+        elif field == "name":
+            names.append(value)
+            continue
+        elif field == "format":
+            if op not in (":", "=") or value.lower() not in FORMATS:
+                ignored.append(tok)
+                continue
+            f.format = value.lower()
+        elif field == "mv":
+            try:
+                float(value)
+            except ValueError:
+                ignored.append(tok)
+                continue
+            f.mv, f.mv_op = value, "=" if op == ":" else op
+        else:  # colours / identity; like Scryfall, c: means "including" and id: "at most"
+            colors = _syntax_colors(value)
+            mode = {":": "include" if field == "colors" else "atmost",
+                    "=": "exact", ">=": "include", "<=": "atmost"}.get(op)
+            if colors is None or mode is None:
+                ignored.append(tok)
+                continue
+            f.colors, f.color_mode = colors, mode
+            f.color_field = "identity" if field == "identity" else "colors"
+        (excluded if neg else filters).append(f)
+    return " ".join(names), filters, excluded, ignored
 
 
 _OWNED_SQL = """LEFT JOIN (
@@ -438,7 +545,7 @@ def search(conn: sqlite3.Connection, f: CardSearch, owner: int) -> tuple[list[di
     if not total:
         return [], 0
     order = (order_by(SEARCH_SORTS, f.sort) if f.sort.lstrip("-") in SEARCH_SORTS
-             else "LENGTH(MIN(p.name)), MIN(p.name) COLLATE NOCASE" if f.q
+             else "LENGTH(MIN(p.name)), MIN(p.name) COLLATE NOCASE" if parse_syntax(f.q)[0]
              else order_by(SEARCH_SORTS, "name"))
     cards = [dict(r) for r in conn.execute(
         f"""SELECT COALESCE(p.oracle_id, p.scryfall_id) AS card_key, MIN(p.name) AS name,

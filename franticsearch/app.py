@@ -457,7 +457,8 @@ def _register_routes(app: Flask) -> None:
         """Card search (phase 3), with add (ticked or per row) to a location or deck; ?deck=<id>
         preselects that deck; ?go=1 is the nav box's jump-to-card."""
         q = request.args.get("q", "").strip()
-        if request.args.get("go"):  # nav search: straight to the card if it's unambiguous
+        name, syntax, excluded, ignored = queries.parse_syntax(q)
+        if request.args.get("go") and not (syntax or excluded):  # nav search: straight to an unambiguous card
             results = queries.search_cards(g.db, q) if q else []
             exact = ([r for r in results if r["name"].lower() == q.lower()]
                      or [r for r in results if r["name"].split(" // ")[0].lower() == q.lower()])
@@ -481,7 +482,7 @@ def _register_routes(app: Flask) -> None:
         selected = (f"deck:{target['id']}" if target
                     else session.get("add_target") or f"loc:{session.get('last_location')}")
         return render_template("add.html", f=f, cards=cards, total=total, target=target,
-                               searched=searched, prefilled=prefilled,
+                               searched=searched, prefilled=prefilled, ignored=ignored,
                                in_deck=decks.card_counts(g.db, target["id"]) if target else {},
                                page_size=queries.SEARCH_PAGE, locs=_manual_locations(g.db),
                                my_decks=decks.list_all(g.db, _uid()), selected=selected)

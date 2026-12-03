@@ -183,3 +183,42 @@ def test_shared_deck_filters_without_status(client, app, conn, burn):
     assert b'name="status"' not in page and b'name="board"' in page
     assert _deck_names(page) == ["Sol Ring", "Lightning Bolt", "Delver of Secrets"]   # status ignored
     assert _deck_names(bob_client.get(f"/decks/{burn}?type=Creature").data) == ["Delver of Secrets"]
+
+
+def test_query_syntax_parsing():
+    name, filters, excluded, ignored = queries.parse_syntax(
+        'sol t:artifact o:"add {c}" c:rg id<=esper mv>=2 mv<5 s:cmm f:commander -t:elf x:y name:ring')
+    assert name == "sol ring" and ignored == ["x:y"] and [f.type for f in excluded] == ["elf"]
+    got = [(f.type, f.text, f.colors, f.color_mode, f.color_field, f.mv_op, f.mv, f.set, f.format)
+           for f in filters]
+    assert got == [
+        ("artifact", "", "", "include", "colors", "=", "", "", ""),
+        ("", "add {c}", "", "include", "colors", "=", "", "", ""),
+        ("", "", "RG", "include", "colors", "=", "", "", ""),
+        ("", "", "WUB", "atmost", "identity", "=", "", "", ""),
+        ("", "", "", "include", "colors", ">=", "2", "", ""),
+        ("", "", "", "include", "colors", "<", "5", "", ""),
+        ("", "", "", "include", "colors", "=", "", "cmm", ""),
+        ("", "", "", "include", "colors", "=", "", "", "commander"),
+    ]
+    # names with colons and plain words stay name words; bad values are reported
+    assert queries.parse_syntax("Circle of Protection: Red") == ("Circle of Protection: Red", [], [], [])
+    assert queries.parse_syntax("c:purple mv:x f:nope -name:x")[3] == ["c:purple", "mv:x", "f:nope", "-name:x"]
+    assert queries.parse_syntax("c:c")[1][0].colors == "C"
+
+
+def test_query_syntax_search(client, conn):
+    def names(q, **extra):
+        return {c["name"] for c in queries.search(conn, queries.CardSearch(q=q, **extra), ALICE)[0]}
+    assert names("t:artifact") == {"Sol Ring"}
+    assert names("c:r") == {"Lightning Bolt"}
+    assert names("id:c") == {"Sol Ring"}
+    assert names("mv<=1 c=u") == {"Delver of Secrets // Insectile Aberration"}
+    assert names("bolt mv>0") == {"Lightning Bolt"}
+    assert names("t:artifact", colors="R") == set()          # ANDed with the form fields
+    assert names("-t:artifact") == {"Lightning Bolt", "Delver of Secrets // Insectile Aberration"}
+    assert names("-c:u mv<=1") == {"Sol Ring", "Lightning Bolt"}
+    page = client.get("/add?q=t:artifact x:y").data
+    assert b"Sol Ring" in page and b"Ignored (not supported): x:y" in page
+    # the nav box doesn't jump to a card for a syntax query
+    assert client.get("/add?go=1&q=t:artifact").status_code == 200

@@ -4,7 +4,7 @@
 <form class="filters" method="get" action="{{ url_for('add') }}">
 {% if target %}<input type="hidden" name="deck" value="{{ target.id }}">{% endif %}
 <fieldset><legend>Find cards</legend>
-<label>Name <input name="q" value="{{ f.q }}" size="20" autofocus></label>
+<label>Name <input name="q" value="{{ f.q }}" size="20" autofocus placeholder="sol ri, or t:elf mv<=2"></label>
 <label>Type <input name="type" value="{{ f.type }}" size="16" placeholder="legendary elf"></label>
 <label>Text <input name="text" value="{{ f.text }}" size="20" placeholder="draw a card"></label><br>
 <span class="nowrap">{% for c, cname in COLORS.items() if c != 'M' %}<label title="{{ cname }}"><input type="checkbox" name="c" value="{{ c }}" {{ 'checked' if c in f.colors }}><span aria-hidden="true">{{ ('{' ~ c ~ '}')|mana }}</span><span class="vh">{{ cname }}</span></label>{% endfor %}</span>
@@ -18,6 +18,7 @@
 </fieldset>
 </form>
 {% if prefilled %}<p class="muted">Pre-filled for this deck: {% if 'identity' == f.color_field and f.colors %}the commander's colour identity{% endif %}{% if f.colors and f.format %} and {% endif %}{% if f.format %}legal in {{ f.format }}{% endif %}. Add more fields or change these, then Search.</p>{% endif %}
+{% if ignored %}<p class="flash error">Ignored (not supported): {{ ignored|join(' ') }}</p>{% endif %}
 {% if searched %}
 {% if cards %}
 <p class="muted">{{ total }} card{{ '' if total == 1 else 's' }}. Adding uses your free printing if you have one, else the newest regular paper printing; expand <i>printings</i> or open a card for a specific one.</p>
@@ -62,5 +63,10 @@ Add ticked (or one row's <i>Add</i>) to <select name="target" aria-label="add to
 {% else %}<p>No cards match.</p>{% endif %}
 {% else %}
 <p class="muted">Fill in any field. Name and text match word beginnings (<i>sol ri</i>); type words must all appear (<i>legendary elf</i>). Colours: <i>including</i> = has at least these, <i>exactly</i> = these and no others, <i>at most</i> = no other colours (use colour identity for commander decks). Digital-only and art-series printings are left out; tokens show up when the type includes "token".</p>
+<p class="muted">The name box also takes a subset of Scryfall's syntax, on top of the fields:
+<code>t:</code> type, <code>o:</code> rules text (<code>o:"draw a card"</code>),
+<code>c:</code> / <code>id:</code> colours / colour identity (<code>c:rg</code>, <code>id&lt;=esper</code>, <code>c=w</code>, <code>c:c</code> colourless),
+<code>mv</code> with <code>= &lt; &lt;= &gt; &gt;= !=</code>, <code>s:</code> set, <code>f:</code> format.
+A <code>-</code> in front excludes (<code>-t:land</code>). Other words are name words.</p>
 {% endif %}
 {% endblock %}
